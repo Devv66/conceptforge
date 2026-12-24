@@ -786,3 +786,79 @@
      frame, so every captured frame is a genuinely rendered frame. */
   window.__CF_MOTION__ = { wake: wake, version: 2 };
 })();
+
+/* v3 reel-100: forge embers with cursor wind, cursor ribbon trail,
+   velocity marquee, click forge-burst, heading clip reveals. */
+(function () {
+  "use strict";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var fine = window.matchMedia("(pointer: fine)").matches;
+  var small = window.matchMedia("(max-width: 760px)").matches;
+  var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  function layer(cls) { var c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); return c; }
+  var emberC = layer("cf-embers"), ribbonC = layer("cf-ribbon");
+  var ex = emberC.getContext("2d"), rx = ribbonC.getContext("2d");
+  var W, H, pointer = { x: -999, y: -999, vx: 0 }, trail = [], embers = [];
+  function size() { W = innerWidth; H = innerHeight; [emberC, ribbonC].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; c.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0); }); }
+  size(); addEventListener("resize", size);
+  var N = small ? 36 : 90;
+  for (var i = 0; i < N; i++) embers.push({ x: Math.random(), y: Math.random(), s: .8 + Math.random() * 2.4, v: .012 + Math.random() * .035, ph: Math.random() * 6.28, hue: Math.random() });
+  addEventListener("pointermove", function (e) {
+    pointer.vx = e.clientX - pointer.x; pointer.x = e.clientX; pointer.y = e.clientY;
+    if (fine) { trail.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (trail.length > 42) trail.shift(); }
+  }, { passive: true });
+  addEventListener("pointerdown", function (e) {
+    var b = document.createElement("span"); b.className = "cf-burst";
+    b.style.left = e.clientX + "px"; b.style.top = e.clientY + "px";
+    document.body.appendChild(b); setTimeout(function () { b.remove(); }, 850);
+    for (var k = 0; k < 22; k++) embers.push({ x: e.clientX / W, y: e.clientY / H, s: 1 + Math.random() * 2.6, v: .05 + Math.random() * .09, ph: Math.random() * 6.28, hue: Math.random(), burst: 1 });
+  }, { passive: true });
+  /* Velocity marquee after KPI strip */
+  var kpi = document.querySelector(".kpi-strip"), track = null, mx = 0, mdir = 1, lastY = scrollY;
+  if (kpi) {
+    var m = document.createElement("div"); m.className = "cf-marquee"; m.setAttribute("aria-hidden", "true");
+    var words = "DIAGNOSE <b>◆</b> LOCATE THE CAUSE <b>◆</b> REPAIR IN ORDER <b>◆</b> RETEST AND MEASURE <b>◆</b> ";
+    m.innerHTML = '<div class="cf-marquee-track"><span>' + words.repeat(3) + '</span><span>' + words.repeat(3) + "</span></div>";
+    kpi.after(m); track = m.firstChild;
+  }
+  addEventListener("scroll", function () { var d = scrollY - lastY; lastY = scrollY; if (Math.abs(d) > 2) mdir = d > 0 ? 1 : -1; mx -= d * 1.6; }, { passive: true });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("cf-in"); io.unobserve(e.target); } }); }, { threshold: .3 });
+    document.querySelectorAll(".section-head").forEach(function (el) { io.observe(el); });
+  }
+  var last = performance.now();
+  (function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
+    var dt = Math.min((now - last) / 1000, .05); last = now;
+    ex.clearRect(0, 0, W, H);
+    embers = embers.filter(function (p) { return p.y > -0.03; });
+    while (embers.length < N) embers.push({ x: Math.random(), y: 1.02, s: .8 + Math.random() * 2.4, v: .012 + Math.random() * .035, ph: Math.random() * 6.28, hue: Math.random() });
+    embers.forEach(function (p) {
+      p.y -= p.v * dt * (p.burst ? 2.4 : 1);
+      var wind = Math.max(-1, Math.min(1, (pointer.x / W - p.x))) * .006 + pointer.vx * .000004;
+      p.x += (Math.sin(now / 900 + p.ph) * .0006 + wind) * (p.burst ? 3 : 1);
+      var tw = .35 + .65 * Math.abs(Math.sin(now / 420 + p.ph));
+      ex.fillStyle = p.hue > .82 ? "rgba(217,164,65," + (.55 * tw) + ")" : "rgba(143,227,189," + (.5 * tw) + ")";
+      ex.beginPath(); ex.arc(p.x * W, p.y * H, p.s * tw, 0, 6.283); ex.fill();
+    });
+    pointer.vx *= .9;
+    rx.clearRect(0, 0, W, H);
+    trail = trail.filter(function (p) { return now - p.t < 380; });
+    if (trail.length > 1) {
+      for (var j = 1; j < trail.length; j++) {
+        var a = j / trail.length;
+        rx.strokeStyle = "rgba(55,201,140," + (a * .5) + ")";
+        rx.lineWidth = a * 3.2; rx.lineCap = "round";
+        rx.beginPath(); rx.moveTo(trail[j - 1].x, trail[j - 1].y); rx.lineTo(trail[j].x, trail[j].y); rx.stroke();
+      }
+    }
+    if (track) {
+      mx -= mdir * dt * 62;
+      var half = track.scrollWidth / 2;
+      if (half > 0) { while (mx <= -half) mx += half; while (mx > 0) mx -= half; }
+      track.style.transform = "translateX(" + mx.toFixed(1) + "px) skewX(" + (mdir * -2) + "deg)";
+    }
+  })(last);
+  if (window.__CF_MOTION__) window.__CF_MOTION__.version = 3;
+})();

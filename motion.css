@@ -397,3 +397,34 @@ tbody tr:hover { background: rgba(55, 201, 140, 0.06); }
   .pipeline .step-num, .seg-btn { transition: none; }
   .option:hover, .path-list li:hover, .stat-chip:hover { transform: none; }
 }
+
+/* ---------- v3 reel-100 layer ---------- */
+@property --cf-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.cf-embers,.cf-ribbon{position:fixed;inset:0;pointer-events:none;z-index:3}
+.cf-ribbon{z-index:60}
+.snapshot,.monitor-card{position:relative}
+.snapshot::before,.monitor-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--cf-a),transparent 0 62%,rgba(143,227,189,.85) 78%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:cf-spin-a 5.5s linear infinite;pointer-events:none}
+@keyframes cf-spin-a{to{--cf-a:360deg}}
+.cf-marquee{overflow:hidden;border-block:1px solid rgba(143,227,189,.22);margin:26px 0 4px;padding:10px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.cf-marquee-track{display:flex;gap:0;width:max-content;will-change:transform;font-weight:800;letter-spacing:.34em;font-size:13px;color:rgba(185,240,212,.55);white-space:nowrap}
+.cf-marquee-track span{padding-right:28px}
+.cf-marquee-track b{color:#37c98c}
+.hero h1 .cf-char{background:linear-gradient(100deg,#e9f1ec 30%,#8fe3bd 48%,#e9f1ec 62%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cf-shine 6s ease-in-out infinite}
+@keyframes cf-shine{0%,100%{background-position:110% 0}50%{background-position:-10% 0}}
+.section-head h2{clip-path:inset(0 100% 0 0);transition:clip-path 1.1s cubic-bezier(.22,1,.36,1)}
+.section-head.cf-in h2,.cf-in .section-head h2{clip-path:inset(0 0 0 0)}
+.pipeline{position:relative}
+.pipeline::before{content:"";position:absolute;left:4%;right:4%;top:26px;border-top:2px dashed rgba(143,227,189,.35);animation:cf-dash 1.6s linear infinite}
+@keyframes cf-dash{to{transform:translateX(14px)}}
+.pipeline .step-num{transition:transform .6s cubic-bezier(.34,1.8,.64,1);transform-style:preserve-3d}
+.pipeline li:hover .step-num{transform:rotateY(360deg) scale(1.18)}
+.rail-nav a{position:relative;transition:transform .35s cubic-bezier(.34,1.8,.64,1),color .25s}
+.rail-nav a:hover{transform:translateX(8px)}
+.rail-nav a.cf-active::after{content:"";position:absolute;left:-14px;top:50%;width:7px;height:7px;border-radius:50%;background:#37c98c;box-shadow:0 0 14px #37c98c;transform:translateY(-50%);animation:cf-pulse-dot 1.4s ease-in-out infinite}
+@keyframes cf-pulse-dot{50%{transform:translateY(-50%) scale(1.7)}}
+.cf-burst{position:fixed;pointer-events:none;z-index:70;border:2px solid rgba(143,227,189,.9);border-radius:50%;transform:translate(-50%,-50%);animation:cf-burst .8s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes cf-burst{from{width:8px;height:8px;opacity:1}to{width:190px;height:190px;opacity:0}}
+.kpi{overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(55,201,140,.18),transparent 65%);opacity:0;transition:opacity .35s;pointer-events:none}
+.kpi:hover::before{opacity:1}
+@media (prefers-reduced-motion: reduce){.cf-embers,.cf-ribbon,.cf-marquee,.cf-burst{display:none}.snapshot::before,.monitor-card::before{animation:none}.hero h1 .cf-char{animation:none}.section-head h2{clip-path:none;transition:none}.pipeline::before{animation:none}}
