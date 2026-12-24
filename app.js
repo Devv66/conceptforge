@@ -142,7 +142,8 @@ function graphSvg(diagnosis) {
     const flag = entry.likelyPrereqGap ? " (prerequisite gap)" : "";
     nodes += '<g><rect x="' + p.x + '" y="' + p.y + '" width="178" height="44" rx="4" fill="' +
       fill[entry.status] + '" stroke="' + stroke[entry.status] + '"/>' +
-      '<text x="' + (p.x + 10) + '" y="' + (p.y + 20) + '" font-size="13" fill="#1c242e">' +
+      '<text x="' + (p.x + 10) + '" y="' + (p.y + 20) + '" font-size="13" fill="#1c242e"' +
+      (c.title.length > 24 ? ' textLength="158" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
       esc(c.title) + "</text>" +
       '<text x="' + (p.x + 10) + '" y="' + (p.y + 37) + '" font-size="11" fill="#5a6572">' +
       esc(entry.status + flag) + "</text></g>";
@@ -221,11 +222,12 @@ function renderQuiz(isRetest) {
       esc(concept.title) + "</p>" +
       '<p class="question-prompt">' + esc(question.prompt) + "</p>" +
       '<div class="options" role="group" aria-label="Options for question ' + (index + 1) + '">';
-    question.options.forEach((option, optionIndex) => {
+    Engine.displayOrder(question).forEach((optionIndex, displayIndex) => {
+      const option = question.options[optionIndex];
       const selected = answers[question.id] === optionIndex;
       html += '<button type="button" class="option' + (selected ? " selected" : "") +
         '" data-question="' + question.id + '" data-option="' + optionIndex + '">' +
-        '<span class="key">' + "ABCD"[optionIndex] + "</span>" + esc(option.text) + "</button>";
+        '<span class="key">' + "ABCD"[displayIndex] + "</span>" + esc(option.text) + "</button>";
     });
     html += "</div>";
     if (hintsShown > 0) {
@@ -323,6 +325,28 @@ function renderDiagnosis() {
       "</td><td>" + esc(evidence) + "</td></tr>";
   }
   html += "</tbody></table>";
+
+  html += "<h3>Question review</h3>" +
+    '<p class="muted small">Every answer, what it revealed, and why. ' +
+    "This is the evidence behind the diagnosis above.</p>";
+  for (const question of data().DIAGNOSTIC) {
+    const chosenIndex = state.answers[question.id];
+    const chosen = typeof chosenIndex === "number" ? question.options[chosenIndex] : null;
+    const correctOption = question.options.find((option) => option.correct);
+    html += '<div class="lesson"><p class="question-prompt" style="font-size:17px">' +
+      esc(question.prompt) + "</p>" +
+      '<p class="small">Your answer: <strong>' +
+      esc(chosen ? chosen.text : "not answered") + "</strong>" +
+      (chosen && chosen.correct ? " (correct)" : "") + "</p>";
+    if (chosen && !chosen.correct) {
+      html += '<p class="small">Correct answer: <strong>' + esc(correctOption.text) +
+        "</strong></p>";
+    }
+    if (chosen && chosen.why) {
+      html += '<p class="small muted">' + esc(chosen.why) + "</p>";
+    }
+    html += "</div>";
+  }
 
   if (diagnosis.studyPath.length) {
     html += "<h3>Rebuild path, in dependency order</h3><ol>" +

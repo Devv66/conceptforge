@@ -233,9 +233,33 @@ function compareAttempts(data, beforeQuestions, beforeAnswers, afterQuestions, a
   };
 }
 
-const api = {
+// Display order for a question's options. The authored banks put the
+// correct option in a predictable slot, which a student could learn to
+// guess. This seeded shuffle is stable for a given question id, so the
+// options never jump around between re-renders, but the correct answer
+// lands in different positions across questions. Answers are still
+// stored as authored option indexes, so scoring is unchanged.
+function displayOrder(question) {
+  let hash = 2166136261;
+  for (const ch of question.id) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  const order = question.options.map((unused, index) => index);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    hash = Math.imul(hash ^ (hash >>> 15), 2246822519);
+    hash ^= hash >>> 13;
+    const j = Math.abs(hash) % (i + 1);
+    const swap = order[i];
+    order[i] = order[j];
+    order[j] = swap;
+  }
+  return order;
+}
+
+const engineApi = {
   validateData, ancestorsOf, topoOrder, scoreAttempt,
-  diagnose, retestQuestions, compareAttempts
+  diagnose, retestQuestions, compareAttempts, displayOrder
 };
-if (typeof module !== "undefined" && module.exports) module.exports = api;
-if (typeof window !== "undefined") window.ConceptForgeEngine = api;
+if (typeof module !== "undefined" && module.exports) module.exports = engineApi;
+if (typeof window !== "undefined") window.ConceptForgeEngine = engineApi;

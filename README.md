@@ -11,7 +11,11 @@ micro-lessons, and a retest with new questions that measures what actually chang
 
 Built for ConstructEd 2026 (education theme).
 
+Live demo: https://devv66.github.io/conceptforge/
+
 Repository: https://github.com/Devv66/conceptforge
+
+Demo video: https://youtu.be/mz-2-vY2OO8
 
 ## The problem
 
@@ -68,7 +72,7 @@ npm start          # serves on http://127.0.0.1:8080
 ## Test and evaluate
 
 ```bash
-npm test           # 17 tests, node:test, no dependencies
+npm test           # 19 tests, node:test, no dependencies
 npm run evaluate   # synthetic consistency evaluation, labelled as such
 ```
 

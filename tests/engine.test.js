@@ -156,6 +156,42 @@ test("ancestorsOf walks the full chain", () => {
   assert.ok(ancestors.has("atomic-structure"));
 });
 
+test("display order shuffles options without a guessable correct slot", () => {
+  for (const data of [imaging, loops]) {
+    const positions = [0, 0, 0, 0];
+    for (const question of data.DIAGNOSTIC.concat(data.RETEST)) {
+      const order = engine.displayOrder(question);
+      assert.deepEqual(order.slice().sort(), [0, 1, 2, 3], question.id);
+      assert.deepEqual(engine.displayOrder(question), order, "stable for " + question.id);
+      const correctIndex = question.options.findIndex((o) => o.correct);
+      positions[order.indexOf(correctIndex)] += 1;
+    }
+    const total = positions.reduce((a, b) => a + b, 0);
+    // No single letter may hold more than 40 percent of correct answers,
+    // or guessing that letter would fake a pass.
+    assert.ok(Math.max.apply(null, positions) <= total * 0.4,
+      "correct answers cluster in one slot: " + positions.join("/"));
+  }
+});
+
+test("browser scripts load together without name collisions", () => {
+  // Classic scripts share one global scope in a browser, so a repeated
+  // top-level const in two files breaks the second file entirely.
+  const fs = require("node:fs");
+  const vm = require("node:vm");
+  const path = require("node:path");
+  const sandbox = { console };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  for (const file of ["src/data.js", "src/engine.js", "src/loops.js"]) {
+    const code = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    vm.runInContext(code, sandbox, { filename: file });
+  }
+  assert.ok(sandbox.window.ConceptForgeData);
+  assert.ok(sandbox.window.ConceptForgeEngine);
+  assert.ok(sandbox.window.ConceptForgeLoops);
+});
+
 test("validateData catches a broken bank", () => {
   const broken = JSON.parse(JSON.stringify(imaging));
   broken.DIAGNOSTIC[0].options[0].correct = false;

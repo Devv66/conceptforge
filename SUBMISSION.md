@@ -61,7 +61,7 @@ Answers live in the browser's local storage and can be cleared in one click.
 
 ## Evaluation
 
-- **17 unit tests, all passing**, covering bank validity (no prerequisite
+- **19 unit tests, all passing**, covering bank validity (no prerequisite
   cycles, no untagged options, every concept measured twice), determinism,
   study-path ordering, prerequisite-gap flagging, retest selection and
   before/after reporting.
@@ -116,9 +116,10 @@ expensive part is authoring good tagged content; the engine is the easy half.
 
 ## Links
 
-- Live demo: to be added after deployment.
+- Live demo: https://devv66.github.io/conceptforge/
 - Code: https://github.com/Devv66/conceptforge
-- Video: to be added.
+- Video: https://youtu.be/mz-2-vY2OO8
+- Devpost: https://devpost.com/software/conceptforge-6rvqkj
 
 ## AI disclosure
 

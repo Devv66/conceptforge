@@ -1,5 +1,9 @@
 # ConceptForge MRI — three passes, 24 Dec 2026
 
+> Superseded by MRI6.md (six passes, later on 24 Dec 2026). The live demo,
+> video and Devpost page that this report lists as missing now exist, and
+> the tests have been re-run. Read MRI6.md for the current state.
+
 Rules used: ConstructEd 2026, education theme, deadline 29 Dec 2026 10:45 PKT,
 winners 1 Jan 2027, prizes $250/$150/$100, judging problem 30 / creativity 25 /
 quality 25 / evaluation and planning 20. Write-up mandatory; GitHub, live demo

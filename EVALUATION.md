@@ -5,7 +5,7 @@ actual runs of `npm test` and `npm run evaluate` on 24 Dec 2026.
 
 ## Unit tests
 
-`npm test` — **17 tests, 17 pass, 0 fail** (`node:test`, no dependencies).
+`npm test` — **19 tests, 19 pass, 0 fail** (`node:test`, no dependencies).
 
 Coverage includes: both content banks validate clean (no prerequisite cycles,
 no untagged wrong options, every concept measured in both diagnostic and
@@ -15,8 +15,9 @@ respects prerequisite order; errors pointing at a prerequisite flag it as a
 likely gap even when that concept was answered correctly; retest only
 re-measures missed or named concepts and uses different questions; before/after
 comparison reports resolved and persistent misconceptions; unanswered questions
-are never counted as misconceptions; the validator catches a deliberately
-broken bank.
+are never counted as misconceptions; the displayed option order is shuffled
+per question so no single letter holds more than 40 percent of correct
+answers; the validator catches a deliberately broken bank.
 
 ## Synthetic consistency evaluation
 
