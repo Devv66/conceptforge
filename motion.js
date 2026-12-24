@@ -1,339 +1,633 @@
-/* ConceptForge motion layer.
-   A concept constellation behind the hero that leans toward the cursor,
-   3D tilt with glare on the instrument cards, magnetic actions, KPI
-   counters fed by the real values on the page, scroll parallax and a
-   scrollspy rail. Decorative only: no app state is read or written.
-   Stands down for reduced motion, coarse pointers and hidden tabs. */
+/* ConceptForge motion layer v2.
+   One spring-physics engine drives the whole console:
+   - a 3D knowledge-graph constellation fixed behind every scene,
+     turning toward the cursor, re-framing and re-colouring on scroll,
+     answering clicks with a repair wave through the nodes;
+   - a node-and-ring cursor with lag, stretch and magnetic pull;
+   - spring tilt with glare on every instrument card (including cards
+     the app renders later), magnetic actions, button ripples;
+   - headline letters that assemble and lean away from the cursor,
+     decode-scramble eyebrows, staggered 3D scroll choreography,
+     a giant outlined scene word, scroll-velocity energy in the graph;
+   - live instruments pulse when the real engine values change.
+   Decorative only: no app state is read for decisions or written.
+   Stands down for reduced motion; coarse pointers lose the cursor,
+   tilt and magnetism but keep the scroll scene; hidden tabs and
+   offscreen work pause; DPR is capped; a frame-rate guard sheds
+   particles before it ever sheds smoothness. */
 (function () {
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var finePointer = window.matchMedia("(pointer: fine)").matches;
   var smallScreen = window.matchMedia("(max-width: 760px)").matches;
+  var DPR = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.25 : 1.5);
 
-  /* ---------- Scroll progress trace ---------- */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  /* Spring: position + velocity, integrated with real dt. */
+  function Spring(value, stiffness, damping) {
+    this.x = value; this.v = 0; this.target = value;
+    this.k = stiffness; this.c = damping;
+  }
+  Spring.prototype.step = function (dt) {
+    var f = (this.target - this.x) * this.k - this.v * this.c;
+    this.v += f * dt;
+    this.x += this.v * dt;
+    return this.x;
+  };
+  Spring.prototype.settled = function () {
+    return Math.abs(this.target - this.x) < 0.0004 && Math.abs(this.v) < 0.0004;
+  };
+
+  /* ---------- Fixed scene layers ---------- */
+  var canvas = document.createElement("canvas");
+  canvas.className = "cf-scene";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext("2d");
+
+  var vignette = document.createElement("div");
+  vignette.className = "cf-vignette";
+  vignette.setAttribute("aria-hidden", "true");
+  document.body.appendChild(vignette);
+
+  var ghost = document.createElement("div");
+  ghost.className = "cf-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.textContent = "DIAGNOSE";
+  document.body.appendChild(ghost);
+
   var progress = document.createElement("div");
   progress.className = "cf-progress";
   progress.setAttribute("aria-hidden", "true");
   document.body.appendChild(progress);
 
-  /* ---------- Cursor spotlight ---------- */
-  var spot = document.createElement("div");
-  spot.className = "cf-spotlight";
-  spot.setAttribute("aria-hidden", "true");
-  document.body.appendChild(spot);
+  var cursorDot = document.createElement("div");
+  cursorDot.className = "cf-cursor-dot";
+  cursorDot.setAttribute("aria-hidden", "true");
+  var cursorRing = document.createElement("div");
+  cursorRing.className = "cf-cursor-ring";
+  cursorRing.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cursorDot);
+  document.body.appendChild(cursorRing);
+  if (!reduced) document.body.classList.add("cf-scene-on");
+  if (finePointer && !reduced) document.body.classList.add("cf-cursor-on");
 
-  var pointer = { x: -9999, y: -9999, nx: 0, ny: 0, seen: false };
+  /* ---------- Forge ignition intro ---------- */
+  if (!reduced) {
+    var intro = document.createElement("div");
+    intro.className = "cf-intro";
+    intro.setAttribute("aria-hidden", "true");
+    intro.innerHTML =
+      '<div class="cf-intro-inner">' +
+      '<svg viewBox="0 0 40 40">' +
+      '<line x1="9" y1="9" x2="20" y2="20"/><line x1="31" y1="9" x2="20" y2="20"/>' +
+      '<line x1="20" y1="20" x2="9" y2="31"/><line x1="20" y1="20" x2="31" y2="31"/>' +
+      '<circle cx="9" cy="9" r="4" fill="#4cc38a"/><circle cx="31" cy="9" r="4" fill="#d9a441"/>' +
+      '<circle cx="20" cy="20" r="4.5" fill="#e9f1ec"/>' +
+      '<circle cx="9" cy="31" r="4" fill="#e0785f"/><circle cx="31" cy="31" r="4" fill="#4cc38a"/>' +
+      "</svg>" +
+      '<p class="cf-intro-word">ConceptForge</p></div>';
+    document.body.appendChild(intro);
+    setTimeout(function () { intro.remove(); }, 1750);
+  }
+
+  /* ---------- State ---------- */
+  var pointer = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, seen: false, down: false };
   var scrollY = window.scrollY || 0;
-  var ticking = false;
+  var scrollVel = 0, lastScrollY = scrollY;
+  var sceneIndex = 0;               /* 0 overview .. 4 trust */
+  var sceneBlend = new Spring(0, 26, 9);
+  var rotY = new Spring(0, 30, 10); /* graph yaw from cursor */
+  var rotX = new Spring(0, 30, 10); /* graph pitch from cursor */
+  var spin = 0, spinVel = 0;        /* scroll throws the graph */
+  var cursor = { x: new Spring(pointer.x, 320, 30), y: new Spring(pointer.y, 320, 30),
+                 s: new Spring(1, 240, 20) };
+  var pulses = [], sparks = [], dust = [];
+  var W = 0, H = 0;
 
-  function onScroll() {
-    scrollY = window.scrollY || 0;
-    if (!ticking) { ticking = true; requestAnimationFrame(applyScroll); }
-  }
-  function applyScroll() {
-    ticking = false;
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    progress.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
-    if (canvas && !reduced) {
-      canvas.style.transform = "translateY(" + (scrollY * 0.14) + "px)";
-    }
-  }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  applyScroll();
+  /* Scene palettes: status-colour mix per section. [secure, shaky, gap] weights */
+  var SCENES = [
+    { word: "DIAGNOSE", mix: [0.62, 0.22, 0.16], zoom: 1.0 },
+    { word: "LOCATE",   mix: [0.5, 0.3, 0.2],    zoom: 1.12 },
+    { word: "REPAIR",   mix: [0.45, 0.25, 0.3],   zoom: 1.22 },
+    { word: "MANIPULATE", mix: [0.55, 0.32, 0.13], zoom: 1.08 },
+    { word: "TRUST",    mix: [0.78, 0.14, 0.08],  zoom: 0.94 }
+  ];
+  var STATUS_RGB = [[76, 195, 138], [217, 164, 65], [224, 120, 95]];
 
-  /* ---------- Hero constellation ---------- */
-  var hero = document.querySelector(".hero");
-  var canvas = null, ctx = null, nodes = [], pulses = [], rafId = null;
-  var heroVisible = true, W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  var COLORS = ["#37c98c", "#4cc38a", "#d9a441", "#e0785f", "#8fe3bd"];
+  /* ---------- 3D knowledge graph ---------- */
+  var nodes = [], edges = [];
+  var nodeBudget = reduced ? 46 : smallScreen ? 56 : 118;
 
-  function buildNodes() {
-    var count = smallScreen ? 30 : 74;
-    nodes = [];
-    for (var i = 0; i < count; i++) {
+  function buildGraph() {
+    nodes = []; edges = [];
+    /* Layered prerequisite graph: layers left-to-right in depth,
+       jittered sphere so rotation reads as real 3D. */
+    var layers = 6;
+    for (var i = 0; i < nodeBudget; i++) {
+      var layer = i % layers;
+      var theta = Math.random() * Math.PI * 2;
+      var phi = Math.acos(2 * Math.random() - 1);
+      var radius = 0.55 + Math.random() * 0.45;
       nodes.push({
-        x: Math.random() * W, y: Math.random() * H,
-        vx: (Math.random() - 0.5) * 0.22, vy: (Math.random() - 0.5) * 0.22,
-        r: 1.4 + Math.random() * 2.4,
-        c: COLORS[i % COLORS.length],
-        depth: 0.35 + Math.random() * 0.65
+        x: Math.sin(phi) * Math.cos(theta) * radius,
+        y: Math.cos(phi) * radius * 0.72,
+        z: Math.sin(phi) * Math.sin(theta) * radius,
+        layer: layer,
+        r: 1.3 + Math.random() * 2.6,
+        phase: Math.random() * Math.PI * 2,
+        ox: 0, oy: 0, ovx: 0, ovy: 0, /* cursor displacement spring */
+        sx: 0, sy: 0, scale: 1, depth: 0
       });
     }
+    /* Edges: each node links to its nearest neighbours in the next layer. */
+    for (var a = 0; a < nodes.length; a++) {
+      var best = [];
+      for (var b = 0; b < nodes.length; b++) {
+        if (a === b || nodes[b].layer !== (nodes[a].layer + 1) % layers) continue;
+        var dx = nodes[a].x - nodes[b].x, dy = nodes[a].y - nodes[b].y, dz = nodes[a].z - nodes[b].z;
+        best.push([dx * dx + dy * dy + dz * dz, b]);
+      }
+      best.sort(function (p, q) { return p[0] - q[0]; });
+      for (var k = 0; k < Math.min(2, best.length); k++) edges.push([a, best[k][1]]);
+    }
+    dust = [];
+    var dustCount = reduced ? 0 : smallScreen ? 26 : 64;
+    for (var d = 0; d < dustCount; d++) {
+      dust.push({ x: Math.random(), y: Math.random(), s: 0.4 + Math.random() * 1.3,
+                  v: 0.004 + Math.random() * 0.014, ph: Math.random() * Math.PI * 2 });
+    }
   }
-  function sizeCanvas() {
-    if (!canvas || !hero) return;
-    var rect = hero.getBoundingClientRect();
-    W = rect.width + 40; H = rect.height + 60;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    buildNodes();
+
+  function sizeScene() {
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  function drawConstellation(now) {
+
+  function sceneMix() {
+    var t = clamp(sceneBlend.x, 0, SCENES.length - 1);
+    var i = Math.floor(t), f = t - i;
+    var A = SCENES[i], B = SCENES[Math.min(i + 1, SCENES.length - 1)];
+    return {
+      mix: [lerp(A.mix[0], B.mix[0], f), lerp(A.mix[1], B.mix[1], f), lerp(A.mix[2], B.mix[2], f)],
+      zoom: lerp(A.zoom, B.zoom, f)
+    };
+  }
+  function statusFor(node, mix) {
+    var h = ((node.layer * 37 + Math.floor(node.phase * 10)) % 100) / 100;
+    if (h < mix[0]) return 0;
+    if (h < mix[0] + mix[1]) return 1;
+    return 2;
+  }
+
+  function drawScene(now, dt) {
     ctx.clearRect(0, 0, W, H);
-    var rect = hero.getBoundingClientRect();
-    var px = pointer.x - rect.left + 20, py = pointer.y - rect.top + 30;
-    var linkDist = smallScreen ? 92 : 128;
-    var i, j, a, b, dx, dy, d;
+    var sm = sceneMix();
+    var cx = W * (smallScreen ? 0.5 : 0.66);
+    var cy = H * 0.46;
+    var R = Math.min(W, H) * 0.52 * sm.zoom;
+    var yaw = spin + rotY.x + sceneBlend.x * 0.85;
+    var pitch = rotX.x + Math.sin(now / 9000) * 0.08;
+    var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    var cosX = Math.cos(pitch), sinX = Math.sin(pitch);
+    var i, n;
+
+    /* Ambient dust drifting up through the scene. */
+    if (!reduced) {
+      ctx.fillStyle = "rgba(143,227,189,0.5)";
+      for (i = 0; i < dust.length; i++) {
+        var p = dust[i];
+        p.y -= p.v * dt * 0.14;
+        if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+        var dxp = p.x * W + Math.sin(now / 1600 + p.ph) * 14 + pointer.nx * -18 * p.s;
+        ctx.globalAlpha = 0.1 + p.s * 0.13;
+        ctx.beginPath(); ctx.arc(dxp, p.y * H, p.s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* Project nodes. */
     for (i = 0; i < nodes.length; i++) {
-      a = nodes[i];
-      if (!reduced) {
-        a.x += a.vx; a.y += a.vy;
-        if (a.x < 0 || a.x > W) a.vx *= -1;
-        if (a.y < 0 || a.y > H) a.vy *= -1;
-        /* Nodes lean toward the cursor: the graph notices you. */
-        dx = px - a.x; dy = py - a.y; d = Math.hypot(dx, dy);
-        if (pointer.seen && d < 190 && d > 34) {
-          a.x += (dx / d) * 0.32 * a.depth;
-          a.y += (dy / d) * 0.32 * a.depth;
+      n = nodes[i];
+      var breathe = reduced ? 1 : 1 + Math.sin(now / 1400 + n.phase) * 0.035;
+      var x = n.x * breathe, y = n.y * breathe, z = n.z * breathe;
+      var x1 = x * cosY + z * sinY;
+      var z1 = -x * sinY + z * cosY;
+      var y1 = y * cosX - z1 * sinX;
+      var z2 = y * sinX + z1 * cosX;
+      var persp = 2.6 / (2.6 + z2);
+      n.sx = cx + x1 * R * persp + n.ox;
+      n.sy = cy + y1 * R * persp + n.oy;
+      n.scale = persp;
+      n.depth = clamp((1.1 - z2) / 2.2, 0.12, 1);
+
+      /* Cursor physics: nodes lean in, then spring home with overshoot. */
+      if (!reduced && pointer.seen && finePointer) {
+        var ddx = pointer.x - n.sx, ddy = pointer.y - n.sy;
+        var dist = Math.hypot(ddx, ddy);
+        if (dist < 230 && dist > 26) {
+          var pull = (1 - dist / 230) * 260 * n.depth;
+          n.ovx += (ddx / dist) * pull * dt;
+          n.ovy += (ddy / dist) * pull * dt;
+        } else if (dist <= 26 && dist > 0.1) {
+          n.ovx -= (ddx / dist) * 320 * dt;
+          n.ovy -= (ddy / dist) * 320 * dt;
         }
       }
+      n.ovx += (-n.ox * 42 - n.ovx * 7.5) * dt;
+      n.ovy += (-n.oy * 42 - n.ovy * 7.5) * dt;
+      n.ox += n.ovx * dt;
+      n.oy += n.ovy * dt;
     }
+
+    /* Edges, depth-faded; energy packets travel a few of them. */
     ctx.lineWidth = 1;
-    for (i = 0; i < nodes.length; i++) {
-      for (j = i + 1; j < nodes.length; j++) {
-        a = nodes[i]; b = nodes[j];
-        dx = a.x - b.x; dy = a.y - b.y; d = dx * dx + dy * dy;
-        if (d < linkDist * linkDist) {
-          ctx.strokeStyle = "rgba(76,195,138," + (0.24 * (1 - Math.sqrt(d) / linkDist)).toFixed(3) + ")";
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
+    for (i = 0; i < edges.length; i++) {
+      var a = nodes[edges[i][0]], b = nodes[edges[i][1]];
+      var alpha = 0.2 * Math.min(a.depth, b.depth);
+      if (alpha < 0.015) continue;
+      ctx.strokeStyle = "rgba(76,195,138," + alpha.toFixed(3) + ")";
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      if (!reduced && i % 9 === 0) {
+        var t = ((now / 2600) + i * 0.137) % 1;
+        ctx.fillStyle = "rgba(185,240,212," + (0.75 * Math.min(a.depth, b.depth)).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(lerp(a.sx, b.sx, t), lerp(a.sy, b.sy, t), 1.7, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
-    if (pointer.seen && !reduced) {
+
+    /* Cursor filaments to nearby concepts. */
+    if (!reduced && pointer.seen && finePointer) {
       for (i = 0; i < nodes.length; i++) {
-        a = nodes[i];
-        dx = px - a.x; dy = py - a.y; d = Math.hypot(dx, dy);
-        if (d < 210) {
-          ctx.strokeStyle = "rgba(143,227,189," + (0.4 * (1 - d / 210)).toFixed(3) + ")";
-          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(a.x, a.y); ctx.stroke();
+        n = nodes[i];
+        var fd = Math.hypot(pointer.x - n.sx, pointer.y - n.sy);
+        if (fd < 200) {
+          ctx.strokeStyle = "rgba(143,227,189," + (0.34 * (1 - fd / 200) * n.depth).toFixed(3) + ")";
+          ctx.beginPath(); ctx.moveTo(pointer.x, pointer.y); ctx.lineTo(n.sx, n.sy); ctx.stroke();
         }
       }
-      var glow = ctx.createRadialGradient(px, py, 0, px, py, 90);
-      glow.addColorStop(0, "rgba(55,201,140,0.20)");
+      var glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 130);
+      glow.addColorStop(0, "rgba(55,201,140,0.13)");
       glow.addColorStop(1, "rgba(55,201,140,0)");
       ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(px, py, 90, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 130, 0, Math.PI * 2); ctx.fill();
     }
+
+    /* Nodes with halo on the front layer. */
     for (i = 0; i < nodes.length; i++) {
-      a = nodes[i];
-      ctx.fillStyle = a.c;
-      ctx.globalAlpha = 0.55 + a.depth * 0.45;
-      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+      n = nodes[i];
+      var rgb = STATUS_RGB[statusFor(n, sm.mix)];
+      var rr = n.r * n.scale * (0.75 + n.depth * 0.55);
+      if (n.depth > 0.72) {
+        ctx.fillStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.16)";
+        ctx.beginPath(); ctx.arc(n.sx, n.sy, rr * 3.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," +
+        (0.35 + n.depth * 0.65).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, rr, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    /* Click pulses: a repair wave through the graph. */
-    pulses = pulses.filter(function (p) { return now - p.t < 900; });
+
+    /* Click repair waves + cursor sparks. */
+    pulses = pulses.filter(function (p) { return now - p.t < 1100; });
     pulses.forEach(function (p) {
-      var age = (now - p.t) / 900;
-      ctx.strokeStyle = "rgba(143,227,189," + (0.55 * (1 - age)).toFixed(3) + ")";
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 12 + age * 150, 0, Math.PI * 2); ctx.stroke();
+      var age = (now - p.t) / 1100;
+      var eased = 1 - Math.pow(1 - age, 3);
+      [0, 0.16, 0.32].forEach(function (lag) {
+        var a2 = clamp(age - lag, 0, 1);
+        if (a2 <= 0) return;
+        ctx.strokeStyle = "rgba(143,227,189," + (0.5 * (1 - a2)).toFixed(3) + ")";
+        ctx.lineWidth = 2 - lag * 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 14 + eased * 300 * (1 - lag), 0, Math.PI * 2); ctx.stroke();
+      });
+    });
+    sparks = sparks.filter(function (s) { return now - s.t < 750; });
+    sparks.forEach(function (s) {
+      var age = (now - s.t) / 750;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vy -= 26 * dt; s.vx *= 0.985; s.vy *= 0.985;
+      ctx.fillStyle = "rgba(185,240,212," + (0.85 * (1 - age)).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (1 - age * 0.6), 0, Math.PI * 2); ctx.fill();
     });
   }
-  function loop(now) {
-    if (!heroVisible || document.hidden) { rafId = null; return; }
-    drawConstellation(now || performance.now());
-    rafId = requestAnimationFrame(loop);
-  }
-  function wake() { if (!rafId && !reduced) rafId = requestAnimationFrame(loop); }
 
-  if (hero) {
-    canvas = document.createElement("canvas");
-    canvas.className = "cf-constellation";
-    canvas.setAttribute("aria-hidden", "true");
-    hero.insertBefore(canvas, hero.firstChild);
-    ctx = canvas.getContext("2d");
-    sizeCanvas();
-    if (reduced) { drawConstellation(performance.now()); }
-    else {
-      wake();
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(function (entries) {
-          heroVisible = entries[0].isIntersecting;
-          if (heroVisible) wake();
-        }, { threshold: 0.02 }).observe(hero);
-      }
-      document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); });
-      var resizeTimer = null;
-      window.addEventListener("resize", function () {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function () { sizeCanvas(); wake(); }, 180);
-      });
-      hero.addEventListener("pointerdown", function (e) {
-        var rect = hero.getBoundingClientRect();
-        pulses.push({ x: e.clientX - rect.left + 20, y: e.clientY - rect.top + 30, t: performance.now() });
-        wake();
-      });
-    }
-  }
-
-  /* ---------- Pointer: spotlight, hero parallax, floating chips ---------- */
+  /* ---------- Headline letters ---------- */
   var heroCopy = document.querySelector(".hero-copy");
   var snapshot = document.querySelector(".snapshot");
+  var chars = [];
+  var h1 = document.querySelector(".hero h1");
+  if (h1 && !reduced) {
+    var label = h1.textContent.replace(/\s+/g, " ").trim();
+    h1.setAttribute("aria-label", label);
+    var lines = h1.innerHTML.split(/<br\s*\/?>/i);
+    h1.innerHTML = lines.map(function (line) {
+      return line.trim().split(/\s+/).map(function (word) {
+        return '<span class="cf-word" aria-hidden="true">' +
+          word.split("").map(function (ch) {
+            return '<span class="cf-char">' + ch + "</span>";
+          }).join("") + "</span>";
+      }).join(" ");
+    }).join("<br>");
+    chars = Array.prototype.slice.call(h1.querySelectorAll(".cf-char"));
+    chars.forEach(function (el, i) {
+      el._spring = new Spring(0, 90, 11);
+      el._delay = 620 + i * 26;
+      el._born = performance.now();
+      el.style.opacity = "0";
+    });
+  }
+
+  /* Floating depth labels orbiting the snapshot. */
   var chips = [];
   if (snapshot && !smallScreen && !reduced) {
-    [["prerequisite", "", "-14px", "auto", "-18px", "auto", 26],
-     ["misconception tag", "cf-chip-gap", "auto", "-16px", "38%", "auto", -34],
-     ["measured retest", "cf-chip-shaky", "auto", "24px", "auto", "-16px", 20]
-    ].forEach(function (spec) {
+    [["prerequisite", "", "-16px", "auto", "-20px", "auto", 30],
+     ["misconception tag", "cf-chip-gap", "auto", "-20px", "36%", "auto", -40],
+     ["measured retest", "cf-chip-shaky", "auto", "26px", "auto", "-18px", 24],
+     ["dependency order", "", "-22px", "auto", "auto", "14%", -26]
+    ].forEach(function (spec, i) {
       var chip = document.createElement("span");
       chip.className = "cf-chip " + spec[1];
       chip.textContent = spec[0];
       chip.setAttribute("aria-hidden", "true");
       chip.style.left = spec[2]; chip.style.right = spec[3];
       chip.style.top = spec[4]; chip.style.bottom = spec[5];
-      chip.dataset.depth = spec[6];
+      chip._depth = spec[6]; chip._i = i;
       snapshot.appendChild(chip);
       chips.push(chip);
     });
   }
 
-  var smooth = { x: 0, y: 0 };
-  function pointerLoop() {
-    smooth.x += (pointer.nx - smooth.x) * 0.07;
-    smooth.y += (pointer.ny - smooth.y) * 0.07;
-    if (heroCopy) {
-      heroCopy.style.transform =
-        "translate3d(" + (smooth.x * -7) + "px," + (smooth.y * -5) + "px,0)";
-    }
-    chips.forEach(function (chip, i) {
-      var depth = parseFloat(chip.dataset.depth);
-      var bob = Math.sin(performance.now() / 1400 + i * 2.1) * 4;
-      chip.style.transform =
-        "translate3d(" + (smooth.x * depth) + "px," + (smooth.y * depth * 0.7 + bob) + "px,40px)";
-    });
-    if (Math.abs(pointer.nx - smooth.x) > 0.001 || Math.abs(pointer.ny - smooth.y) > 0.001 || chips.length) {
-      requestAnimationFrame(pointerLoop);
-    } else { pointerLoop.running = false; }
-  }
-  function kickPointerLoop() {
-    if (!pointerLoop.running) { pointerLoop.running = true; requestAnimationFrame(pointerLoop); }
-  }
+  /* ---------- Spring tilt + magnetism (delegation: dynamic cards too) ---------- */
+  var TILT_SELECTOR = ".snapshot, .monitor-card, .pipeline li, .trust-card, .panel, .kpi";
+  var tiltState = new WeakMap();
+  var activeTilts = new Set();
+  var magnets = new Set();
 
+  function stateFor(el) {
+    var s = tiltState.get(el);
+    if (!s) {
+      s = { rx: new Spring(0, 120, 13), ry: new Spring(0, 120, 13),
+            lift: new Spring(0, 120, 14), mx: new Spring(0, 160, 15),
+            my: new Spring(0, 160, 15), max: el.classList.contains("snapshot") ? 7 : 5 };
+      tiltState.set(el, s);
+    }
+    return s;
+  }
+  var MAGNET_SELECTOR = "#start-btn, #sample-btn, .btn-primary";
   if (finePointer && !reduced) {
     document.addEventListener("pointermove", function (e) {
+      var tiltEl = e.target.closest ? e.target.closest(TILT_SELECTOR) : null;
+      if (tiltEl) {
+        var rect = tiltEl.getBoundingClientRect();
+        var s = stateFor(tiltEl);
+        s.ry.target = ((e.clientX - rect.left) / rect.width - 0.5) * 2 * s.max;
+        s.rx.target = ((e.clientY - rect.top) / rect.height - 0.5) * -2 * s.max;
+        s.lift.target = -4;
+        tiltEl.style.setProperty("--mx", (e.clientX - rect.left) + "px");
+        tiltEl.style.setProperty("--my", (e.clientY - rect.top) + "px");
+        activeTilts.add(tiltEl);
+      }
+      var magEl = e.target.closest ? e.target.closest(MAGNET_SELECTOR) : null;
+      if (magEl) {
+        var mr = magEl.getBoundingClientRect();
+        var ms = stateFor(magEl);
+        ms.mx.target = (e.clientX - (mr.left + mr.width / 2)) * 0.24;
+        ms.my.target = (e.clientY - (mr.top + mr.height / 2)) * 0.24;
+        magnets.add(magEl);
+      }
+    }, { passive: true });
+    document.addEventListener("pointerout", function (e) {
+      var tiltEl = e.target.closest ? e.target.closest(TILT_SELECTOR) : null;
+      if (tiltEl && !(e.relatedTarget && tiltEl.contains(e.relatedTarget))) {
+        var s = stateFor(tiltEl);
+        s.rx.target = 0; s.ry.target = 0; s.lift.target = 0;
+        activeTilts.add(tiltEl);
+      }
+      var magEl = e.target.closest ? e.target.closest(MAGNET_SELECTOR) : null;
+      if (magEl && !(e.relatedTarget && magEl.contains(e.relatedTarget))) {
+        var ms = stateFor(magEl);
+        ms.mx.target = 0; ms.my.target = 0;
+        magnets.add(magEl);
+      }
+    }, { passive: true });
+  }
+  function stepTilts(dt) {
+    activeTilts.forEach(function (el) {
+      var s = stateFor(el);
+      s.rx.step(dt); s.ry.step(dt); s.lift.step(dt);
+      if (s.rx.settled() && s.ry.settled() && s.lift.settled() &&
+          s.rx.target === 0 && s.ry.target === 0) {
+        el.style.transform = "";
+        activeTilts.delete(el);
+      } else {
+        el.style.transform = "perspective(1050px) rotateX(" + s.rx.x.toFixed(3) +
+          "deg) rotateY(" + s.ry.x.toFixed(3) + "deg) translateY(" + s.lift.x.toFixed(2) + "px)";
+      }
+    });
+    magnets.forEach(function (el) {
+      var s = stateFor(el);
+      s.mx.step(dt); s.my.step(dt);
+      if (s.mx.settled() && s.my.settled() && s.mx.target === 0 && s.my.target === 0) {
+        if (!activeTilts.has(el)) el.style.transform = "";
+        magnets.delete(el);
+      } else if (!activeTilts.has(el)) {
+        el.style.transform = "translate(" + s.mx.x.toFixed(2) + "px," + s.my.x.toFixed(2) + "px)";
+      }
+    });
+  }
+
+  /* ---------- Pointer ---------- */
+  var lastSpark = 0;
+  if (!reduced) {
+    document.addEventListener("pointermove", function (e) {
       pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = true;
-      pointer.nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      pointer.ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      document.body.classList.add("cf-pointer");
+      pointer.nx = (e.clientX / innerWidth - 0.5) * 2;
+      pointer.ny = (e.clientY / innerHeight - 0.5) * 2;
+      rotY.target = pointer.nx * 0.42;
+      rotX.target = pointer.ny * -0.3;
       document.documentElement.style.setProperty("--mx", e.clientX + "px");
       document.documentElement.style.setProperty("--my", e.clientY + "px");
-      kickPointerLoop();
+      if (finePointer) {
+        document.body.classList.add("cf-pointer");
+        var now = performance.now();
+        if (now - lastSpark > 42 && sparks.length < 90) {
+          lastSpark = now;
+          sparks.push({ x: e.clientX, y: e.clientY,
+            vx: (Math.random() - 0.5) * 46, vy: -14 - Math.random() * 34,
+            r: 1 + Math.random() * 1.8, t: now });
+        }
+        var hot = e.target.closest &&
+          e.target.closest("a, button, .option, input, .monitor-card, .pipeline li, .trust-card");
+        cursor.s.target = hot ? 1.42 : 1;
+      }
       wake();
     }, { passive: true });
     document.addEventListener("pointerleave", function () {
       pointer.seen = false;
       document.body.classList.remove("cf-pointer");
     });
+    document.addEventListener("pointerdown", function (e) {
+      pointer.down = true;
+      cursor.s.target = 0.72;
+      pulses.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      /* Shockwave throws nearby nodes outward; springs bring them home. */
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        var dx = n.sx - e.clientX, dy = n.sy - e.clientY;
+        var d = Math.hypot(dx, dy);
+        if (d < 340 && d > 1) {
+          var force = (1 - d / 340) * 340 * n.depth;
+          n.ovx += (dx / d) * force;
+          n.ovy += (dy / d) * force;
+        }
+      }
+      for (var k = 0; k < 14; k++) {
+        var ang = (k / 14) * Math.PI * 2 + Math.random() * 0.4;
+        sparks.push({ x: e.clientX, y: e.clientY,
+          vx: Math.cos(ang) * (60 + Math.random() * 120),
+          vy: Math.sin(ang) * (60 + Math.random() * 120),
+          r: 1.2 + Math.random() * 1.8, t: performance.now() });
+      }
+      wake();
+    }, { passive: true });
+    /* Dragging throws the graph: horizontal drag feeds spin inertia. */
+    var dragLastX = null;
+    document.addEventListener("pointermove", function (e) {
+      if (!pointer.down) { dragLastX = null; return; }
+      if (dragLastX !== null) spinVel += (e.clientX - dragLastX) * 0.00045;
+      dragLastX = e.clientX;
+    }, { passive: true });
+    document.addEventListener("pointerup", function () {
+      pointer.down = false;
+      cursor.s.target = 1;
+    }, { passive: true });
   }
 
-  /* ---------- 3D tilt + glare on instrument cards ---------- */
-  function addTilt(el, maxDeg) {
-    if (!el || !finePointer || reduced) return;
-    var raf = null;
-    el.addEventListener("pointermove", function (e) {
-      var rect = el.getBoundingClientRect();
-      var rx = ((e.clientY - rect.top) / rect.height - 0.5) * -2;
-      var ry = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      el.style.setProperty("--mx", (e.clientX - rect.left) + "px");
-      el.style.setProperty("--my", (e.clientY - rect.top) + "px");
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(function () {
-        el.style.transition = "transform 0.12s ease-out";
-        el.style.transform = "perspective(1000px) rotateX(" + (rx * maxDeg) +
-          "deg) rotateY(" + (ry * maxDeg) + "deg) translateY(-3px)";
-      });
-    });
-    el.addEventListener("pointerleave", function () {
-      if (raf) cancelAnimationFrame(raf);
-      el.style.transition = "transform 0.65s cubic-bezier(0.22,1,0.36,1)";
-      el.style.transform = "";
-    });
+  /* Button ripples (visual only, never blocks the click). */
+  if (!reduced) {
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest(".btn, .option, .seg-btn") : null;
+      if (!btn) return;
+      var rect = btn.getBoundingClientRect();
+      var ripple = document.createElement("span");
+      ripple.className = "cf-ripple";
+      var size = Math.max(rect.width, rect.height) * 2.1;
+      ripple.style.width = ripple.style.height = size + "px";
+      ripple.style.left = (e.clientX - rect.left) + "px";
+      ripple.style.top = (e.clientY - rect.top) + "px";
+      btn.appendChild(ripple);
+      setTimeout(function () { ripple.remove(); }, 700);
+    }, { passive: true });
   }
-  addTilt(snapshot, 6);
-  document.querySelectorAll(".monitor-card").forEach(function (el) { addTilt(el, 4.5); });
-  document.querySelectorAll(".pipeline li").forEach(function (el) { addTilt(el, 5); });
-  document.querySelectorAll(".trust-card").forEach(function (el) { addTilt(el, 4); });
 
-  /* ---------- Magnetic actions ---------- */
-  function addMagnetic(el, strength) {
-    if (!el || !finePointer || reduced) return;
-    el.addEventListener("pointermove", function (e) {
-      var rect = el.getBoundingClientRect();
-      var dx = e.clientX - (rect.left + rect.width / 2);
-      var dy = e.clientY - (rect.top + rect.height / 2);
-      el.style.transition = "transform 0.15s ease-out";
-      el.style.transform = "translate(" + (dx * strength) + "px," + (dy * strength) + "px)";
+  /* ---------- Scroll: scenes, velocity energy, parallax ---------- */
+  var sectionIds = ["overview", "workflow", "app", "lab", "trust"];
+  var navLinks = {};
+  document.querySelectorAll(".rail-nav a").forEach(function (a) {
+    navLinks[a.getAttribute("href").slice(1)] = a;
+  });
+  function updateScene() {
+    var mid = scrollY + innerHeight * 0.42;
+    var idx = 0;
+    sectionIds.forEach(function (id, i) {
+      var el = document.getElementById(id);
+      if (el && el.offsetTop <= mid) idx = i;
     });
-    el.addEventListener("pointerleave", function () {
-      el.style.transition = "transform 0.55s cubic-bezier(0.34,1.56,0.64,1)";
-      el.style.transform = "";
-    });
+    if (idx !== sceneIndex) {
+      sceneIndex = idx;
+      sceneBlend.target = idx;
+      ghost.style.opacity = "0";
+      setTimeout(function () {
+        ghost.textContent = SCENES[idx].word;
+        ghost.style.opacity = "1";
+      }, reduced ? 0 : 240);
+      Object.keys(navLinks).forEach(function (k) { navLinks[k].classList.remove("cf-active"); });
+      if (navLinks[sectionIds[idx]]) navLinks[sectionIds[idx]].classList.add("cf-active");
+    }
+    var max = document.documentElement.scrollHeight - innerHeight;
+    progress.style.transform = "scaleX(" + (max > 0 ? clamp(scrollY / max, 0, 1) : 0) + ")";
   }
-  addMagnetic(document.getElementById("start-btn"), 0.22);
-  addMagnetic(document.getElementById("sample-btn"), 0.16);
+  window.addEventListener("scroll", function () {
+    scrollY = window.scrollY || 0;
+    updateScene();
+    wake();
+  }, { passive: true });
 
-  /* ---------- KPI counters from the real values on the page ---------- */
+  /* ---------- Reveal choreography + scramble + counters ---------- */
+  var GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#<>/_";
+  function scramble(el) {
+    if (reduced || el._scrambled) return;
+    el._scrambled = true;
+    var original = el.textContent;
+    var start = performance.now(), duration = 620;
+    (function frame(now) {
+      var t = clamp((now - start) / duration, 0, 1);
+      var keep = Math.floor(original.length * t);
+      var out = original.slice(0, keep);
+      for (var i = keep; i < original.length; i++) {
+        out += original[i] === " " ? " " : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      }
+      el.textContent = out;
+      if (t < 1) requestAnimationFrame(frame);
+      else el.textContent = original;
+    })(start);
+  }
   function countUp(el) {
     var target = parseInt(el.textContent, 10);
     if (isNaN(target) || target === 0 || reduced) return;
-    var start = null, duration = 1100;
+    var start = null, duration = 1250;
     function step(now) {
       if (!start) start = now;
       var t = Math.min(1, (now - start) / duration);
       var eased = 1 - Math.pow(1 - t, 4);
       el.textContent = String(Math.round(target * eased));
       if (t < 1) requestAnimationFrame(step);
-      else el.textContent = String(target);
+      else {
+        el.textContent = String(target);
+        el.animate([{ transform: "scale(1.24)" }, { transform: "scale(1)" }],
+          { duration: 480, easing: "cubic-bezier(0.34,1.8,0.64,1)" });
+      }
     }
     requestAnimationFrame(step);
   }
-  if ("IntersectionObserver" in window) {
-    var kpiObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) { countUp(entry.target); kpiObserver.unobserve(entry.target); }
-      });
-    }, { threshold: 0.6 });
-    document.querySelectorAll(".kpi-value").forEach(function (el) { kpiObserver.observe(el); });
 
-    /* Pipeline steps light up in sequence as they arrive. */
-    var stepObserver = new IntersectionObserver(function (entries) {
+  if (!reduced && "IntersectionObserver" in window) {
+    var revealTargets = [];
+    document.querySelectorAll(
+      ".kpi-strip .kpi, .monitor-head, .monitor-card, .section-head, " +
+      ".pipeline li, #app, #lab-root, .trust-card"
+    ).forEach(function (el) { revealTargets.push(el); });
+    revealTargets.forEach(function (el) {
+      el.classList.add("cf-reveal");
+      var siblings = el.parentElement ? Array.prototype.slice.call(el.parentElement.children) : [el];
+      el.style.setProperty("--i", String(Math.min(siblings.indexOf(el), 5)));
+      if (el.classList.contains("monitor-card") && siblings.indexOf(el) === 0) el.classList.add("cf-reveal-l");
+      if (el.classList.contains("monitor-card") && siblings.indexOf(el) === 2) el.classList.add("cf-reveal-r");
+    });
+    var revealIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          var items = Array.prototype.slice.call(document.querySelectorAll(".pipeline li"));
-          items.forEach(function (li, i) {
-            setTimeout(function () { li.classList.add("cf-in"); }, reduced ? 0 : i * 160);
-          });
-          stepObserver.disconnect();
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("cf-in");
+        revealIO.unobserve(entry.target);
+        entry.target.querySelectorAll(".eyebrow").forEach(scramble);
+        if (entry.target.classList.contains("kpi")) {
+          var v = entry.target.querySelector(".kpi-value");
+          if (v) countUp(v);
         }
       });
-    }, { threshold: 0.35 });
-    var pipeline = document.querySelector(".pipeline");
-    if (pipeline) stepObserver.observe(pipeline);
-
-    /* Scrollspy for the rail. */
-    var navLinks = {};
-    document.querySelectorAll(".rail-nav a").forEach(function (a) {
-      navLinks[a.getAttribute("href").slice(1)] = a;
-    });
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting && navLinks[entry.target.id]) {
-          Object.keys(navLinks).forEach(function (k) { navLinks[k].classList.remove("cf-active"); });
-          navLinks[entry.target.id].classList.add("cf-active");
-        }
-      });
-    }, { rootMargin: "-38% 0px -55% 0px" });
-    ["overview", "workflow", "app", "lab", "trust"].forEach(function (id) {
-      var section = document.getElementById(id);
-      if (section) spy.observe(section);
-    });
+    }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+    revealTargets.forEach(function (el) { revealIO.observe(el); });
+  } else {
+    document.querySelectorAll(".kpi-value").forEach(function (el) { el.textContent = el.textContent; });
   }
 
-  /* ---------- Real-time data reaction: monitor cards pulse on change ---------- */
+  /* ---------- Live instruments react to real value changes ---------- */
   if (!reduced && "MutationObserver" in window) {
-    ["monitor-pct", "count-secure", "count-shaky", "count-gap"].forEach(function (id) {
+    ["monitor-pct", "count-secure", "count-shaky", "count-gap", "monitor-answered"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       var last = el.textContent;
@@ -341,17 +635,154 @@
         if (el.textContent === last) return;
         last = el.textContent;
         el.animate(
-          [{ transform: "scale(1.22)", color: "#8fe3bd" }, { transform: "scale(1)" }],
-          { duration: 560, easing: "cubic-bezier(0.34,1.56,0.64,1)" }
+          [{ transform: "scale(1.26)", color: "#8fe3bd" }, { transform: "scale(1)" }],
+          { duration: 580, easing: "cubic-bezier(0.34,1.8,0.64,1)" }
         );
         var card = el.closest(".monitor-card");
         if (card) card.animate(
-          [{ boxShadow: "0 0 0 2px rgba(55,201,140,0.65), 0 26px 54px rgba(0,0,0,0.45)" },
+          [{ boxShadow: "0 0 0 2px rgba(55,201,140,0.7), 0 28px 56px rgba(0,0,0,0.48)" },
            { boxShadow: "0 18px 44px rgba(0,0,0,0.34)" }],
-          { duration: 900, easing: "ease-out" }
+          { duration: 950, easing: "ease-out" }
         );
+        pulses.push({ x: innerWidth * 0.66, y: innerHeight * 0.4, t: performance.now() });
+        wake();
       }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    /* Lab readouts pop as the model responds. */
+    var labRoot = document.getElementById("lab-root");
+    if (labRoot) {
+      var labLast = {};
+      new MutationObserver(function () {
+        labRoot.querySelectorAll(".lab-val").forEach(function (el, i) {
+          if (labLast[i] === el.textContent) return;
+          labLast[i] = el.textContent;
+          el.animate([{ transform: "scale(1.3)", color: "#8fe3bd" }, { transform: "scale(1)" }],
+            { duration: 420, easing: "cubic-bezier(0.34,1.8,0.64,1)" });
+        });
+      }).observe(labRoot, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  /* ---------- Master loop with frame-rate guard ---------- */
+  var rafId = null, lastNow = 0, frameEMA = 16, guardLevel = 0, guardCooldown = 0;
+  var heroVisible = true;
+  if ("IntersectionObserver" in window) {
+    var hero = document.querySelector(".hero");
+    if (hero) new IntersectionObserver(function (entries) {
+      heroVisible = entries[0].isIntersecting;
+    }, { threshold: 0.02 }).observe(hero);
+  }
+
+  function frame(now) {
+    rafId = null;
+    if (document.hidden) return;
+    var dtMs = lastNow ? now - lastNow : 16.7;
+    lastNow = now;
+    var dt = clamp(dtMs / 1000, 0.001, 0.05);
+
+    /* Frame-rate guard: shed particles, then resolution, never jank. */
+    frameEMA = frameEMA * 0.95 + dtMs * 0.05;
+    if (!reduced && now > guardCooldown && frameEMA > 27 && guardLevel < 2) {
+      guardLevel++;
+      guardCooldown = now + 4000;
+      if (guardLevel === 1) { nodeBudget = Math.round(nodeBudget * 0.62); buildGraph(); }
+      if (guardLevel === 2) { DPR = 1; sizeScene(); }
+    }
+
+    /* Scroll velocity throws energy into the graph. */
+    var instVel = (scrollY - lastScrollY) / Math.max(dt, 0.008);
+    lastScrollY = scrollY;
+    scrollVel = lerp(scrollVel, instVel, 0.18);
+    spinVel += clamp(scrollVel, -2600, 2600) * 0.0000016;
+    spinVel *= Math.pow(0.12, dt); /* strong friction, long glide */
+    spin += spinVel * dt * 60 + (reduced ? 0 : dt * 0.045);
+
+    sceneBlend.step(dt);
+    rotY.step(dt); rotX.step(dt);
+    drawScene(now, dt);
+    stepTilts(dt);
+
+    /* Cursor springs: dot tight, ring lagging and stretching. */
+    if (finePointer && !reduced) {
+      cursor.x.target = pointer.x; cursor.y.target = pointer.y;
+      cursor.x.step(dt); cursor.y.step(dt); cursor.s.step(dt);
+      var stretch = clamp(Math.hypot(cursor.x.v, cursor.y.v) / 4200, 0, 0.22);
+      var ang = Math.atan2(cursor.y.v, cursor.x.v);
+      cursorDot.style.transform = "translate(" + pointer.x + "px," + pointer.y + "px)";
+      cursorRing.style.transform = "translate(" + cursor.x.x + "px," + cursor.y.x +
+        "px) rotate(" + ang + "rad) scale(" + (cursor.s.x * (1 + stretch)).toFixed(3) +
+        "," + (cursor.s.x * (1 - stretch * 0.55)).toFixed(3) + ")";
+    }
+
+    /* Hero depth: copy and snapshot counter-move; letters lean from cursor. */
+    if (!reduced && heroVisible) {
+      var heroShift = clamp(scrollY, 0, innerHeight);
+      if (heroCopy) {
+        heroCopy.style.transform = "translate3d(" + (rotY.x * -16) + "px," +
+          (rotX.x * 12 - heroShift * 0.16) + "px,0)";
+        heroCopy.style.opacity = String(clamp(1 - heroShift / (innerHeight * 0.85), 0, 1));
+      }
+      chips.forEach(function (chip) {
+        var bob = Math.sin(now / 1300 + chip._i * 2.1) * 5;
+        var orbit = Math.cos(now / 2100 + chip._i * 1.7) * 6;
+        chip.style.transform = "translate3d(" + (rotY.x * chip._depth + orbit) + "px," +
+          (rotX.x * chip._depth * -0.7 + bob) + "px,46px) rotate(" +
+          (Math.sin(now / 1700 + chip._i) * 2.4) + "deg)";
+      });
+      chars.forEach(function (el) {
+        var age = now - el._born - el._delay;
+        var intro = clamp(age / 620, 0, 1);
+        var eased = 1 - Math.pow(1 - intro, 4);
+        var lean = 0;
+        if (pointer.seen && finePointer && intro >= 1) {
+          var rect = el.getBoundingClientRect();
+          var d = Math.hypot(pointer.x - (rect.left + rect.width / 2),
+                             pointer.y - (rect.top + rect.height / 2));
+          lean = clamp(1 - d / 190, 0, 1);
+        }
+        el._spring.target = lean;
+        el._spring.step(dt);
+        var s = el._spring.x;
+        el.style.opacity = String(eased);
+        el.style.transform = "translateY(" + ((1 - eased) * 44 - s * 13).toFixed(2) +
+          "px) rotate(" + ((1 - eased) * 9 + s * -7).toFixed(2) + "deg) scale(" +
+          (0.72 + eased * 0.28 + s * 0.16).toFixed(3) + ")";
+      });
+    }
+
+    /* Ghost word drifts against scroll with velocity skew. */
+    if (!reduced) {
+      var skew = clamp(scrollVel / 320, -7, 7);
+      ghost.style.transform = "translateY(calc(-50% + " +
+        (-(scrollY % 900) * 0.12).toFixed(1) + "px)) skewY(" + skew.toFixed(2) + "deg)";
+    }
+
+    if (!reduced) rafId = requestAnimationFrame(frame);
+  }
+  function wake() {
+    if (!rafId && !document.hidden) {
+      lastNow = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  sizeScene();
+  buildGraph();
+  updateScene();
+  if (reduced) {
+    drawScene(performance.now(), 0.016);
+  } else {
+    wake();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); });
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { sizeScene(); wake(); }, 160);
     });
   }
 
+  /* Deterministic render hook for offline 120fps capture: the capture
+     harness freezes rAF/performance.now and steps this clock frame by
+     frame, so every captured frame is a genuinely rendered frame. */
+  window.__CF_MOTION__ = { wake: wake, version: 2 };
 })();

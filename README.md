@@ -62,15 +62,18 @@ a score distribution does not say which misconception to reteach.
 
 ## Motion design
 
-The console is a living knowledge graph, not a poster. A canvas constellation
-of concept nodes behind the hero leans toward the cursor and links to it, a
-click sends a repair pulse through the graph, the sample diagnosis floats in
-3D with cursor-tracked glare and orbiting depth labels, instrument cards tilt,
-primary actions are magnetic, KPI counters count up from the real values, and
-scroll drives parallax, a progress trace and a scrollspy rail. It is a
-separate decorative layer (`motion.css` / `motion.js`) that never touches app
-state, uses transform/opacity only, pauses off-screen, and stands down for
-`prefers-reduced-motion`, coarse pointers and small screens.
+The console lives inside a real-time 3D knowledge graph. Concept nodes orbit
+in projected 3D behind every section with energy pulses travelling the edges;
+the graph turns as you scroll, bends toward the cursor, can be dragged to spin
+with inertia, and a click fires a repair shockwave. Scroll shifts the scene
+palette from secure green through shaky amber to gap coral while giant outline
+type and film grain drift behind instrument panels that swing in from
+alternating sides, after a short forge-ignition intro. The headline letters react to the cursor, cards tilt in 3D
+with glare, actions are magnetic, a physics cursor ring trails behind, and KPI
+counters count up from the real values. It is a separate decorative layer
+(`motion.css` / `motion.js`) that never touches app state, uses
+transform/opacity only, pauses when the tab is hidden, and stands down for
+`prefers-reduced-motion`; small screens keep a lighter graph without tilt.
 
 ## Run it
 
