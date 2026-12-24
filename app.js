@@ -144,7 +144,7 @@ function graphSvg(diagnosis) {
       fill[entry.status] + '" stroke="' + stroke[entry.status] + '" stroke-width="1.3"/>' +
       '<circle cx="' + (p.x + 15) + '" cy="' + (p.y + 16) + '" r="4" fill="' + stroke[entry.status] + '"/>' +
       '<text x="' + (p.x + 26) + '" y="' + (p.y + 20) + '" font-size="12.5" font-weight="600" fill="#e9f1ec"' +
-      (c.title.length > 22 ? ' textLength="132" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
+      (c.title.length > 19 ? ' textLength="134" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
       esc(c.title) + "</text>" +
       '<text x="' + (p.x + 26) + '" y="' + (p.y + 37) + '" font-size="11" fill="#93a89b">' +
       esc(entry.status + flag) + "</text></g>";
@@ -270,7 +270,7 @@ function renderQuiz(isRetest) {
   root.querySelectorAll(".option").forEach((btn) => {
     btn.addEventListener("click", () => {
       answers[btn.dataset.question] = Number(btn.dataset.option);
-      saveState(); renderQuiz(isRetest);
+      saveState(); renderQuiz(isRetest); renderMonitor(); renderSystemStatus();
     });
   });
   root.querySelectorAll("[data-hint]").forEach((btn) => {
@@ -556,8 +556,9 @@ function renderSnapshot() {
   const total = Math.max(d.CONCEPTS.length, 1);
   function barRow(label, n, cls) {
     return '<div class="status-bar-row"><span class="lbl">' + label + "</span>" +
-      '<span class="bar-track"><span class="bar-fill ' + cls + '" style="display:block;width:' +
-      Math.round((n / total) * 100) + '%"></span></span>' +
+      '<span class="bar-track"><span class="bar-fill ' + cls +
+      '" data-w="' + Math.round((n / total) * 100) +
+      '" style="display:block;width:0%"></span></span>' +
       '<span class="num">' + n + "</span></div>";
   }
   body.innerHTML =
@@ -574,11 +575,148 @@ function renderSnapshot() {
           '<span class="tag">' + (i + 1) + ". " + esc(conceptById(id).title) + "</span>").join("")
       : '<span class="tag tag-secure">No gaps found</span>') +
     "</div>";
+  requestAnimationFrame(() => {
+    body.querySelectorAll(".bar-fill").forEach((f) => { f.style.width = f.dataset.w + "%"; });
+  });
   const tracks = Object.values(TRACKS).map((t) => t.data);
-  const setKpi = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  const setKpi = (id, value) => tweenNumber(document.getElementById(id), value, String);
   setKpi("kpi-concepts", tracks.reduce((n, t) => n + t.CONCEPTS.length, 0));
   setKpi("kpi-tags", tracks.reduce((n, t) => n + Object.keys(t.MISCONCEPTIONS).length, 0));
   setKpi("kpi-questions", tracks.reduce((n, t) => n + t.DIAGNOSTIC.length + t.RETEST.length, 0));
+}
+
+/* ---------- Live session monitor: real state, animated ---------- */
+const REDUCED_MOTION = window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SESSION_START = Date.now();
+
+function tweenNumber(el, to, format) {
+  if (!el) return;
+  const from = Number(el.dataset.value || 0);
+  el.dataset.value = to;
+  if (REDUCED_MOTION || from === to) { el.textContent = format(to); return; }
+  const start = performance.now(), span = 650;
+  function step(now) {
+    const t = Math.min(1, (now - start) / span);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = format(Math.round(from + (to - from) * eased));
+    if (t < 1 && Number(el.dataset.value) === to) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function miniGraphSvg(diagnosis) {
+  const concepts = data().CONCEPTS;
+  const depth = {};
+  function depthOf(id, seen) {
+    if (depth[id] !== undefined) return depth[id];
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    const node = concepts.find((c) => c.id === id);
+    depth[id] = node.prereqs.length
+      ? 1 + Math.max.apply(null, node.prereqs.map((p) => depthOf(p, seen))) : 0;
+    return depth[id];
+  }
+  concepts.forEach((c) => depthOf(c.id, new Set()));
+  const columns = {};
+  concepts.forEach((c) => { (columns[depth[c.id]] = columns[depth[c.id]] || []).push(c); });
+  const maxCol = Math.max.apply(null, Object.keys(columns).map(Number));
+  const maxRows = Math.max.apply(null, Object.values(columns).map((a) => a.length));
+  const W = 320, H = 150, padX = 18, padY = 16;
+  const pos = {};
+  Object.keys(columns).forEach((col) => {
+    columns[col].forEach((c, i) => {
+      pos[c.id] = {
+        x: maxCol === 0 ? W / 2 : padX + (Number(col) / maxCol) * (W - padX * 2),
+        y: columns[col].length === 1 ? H / 2
+          : padY + (i / (columns[col].length - 1)) * (H - padY * 2)
+      };
+    });
+  });
+  let edges = "", nodes = "";
+  for (const c of concepts) {
+    for (const p of c.prereqs) {
+      edges += '<line class="mini-edge" x1="' + pos[p].x + '" y1="' + pos[p].y +
+        '" x2="' + pos[c.id].x + '" y2="' + pos[c.id].y + '"/>';
+    }
+  }
+  for (const c of concepts) {
+    const status = diagnosis.byConcept[c.id].status;
+    nodes += '<circle class="mini-node node-' + status + '" cx="' + pos[c.id].x +
+      '" cy="' + pos[c.id].y + '" r="7"><title>' + esc(c.title) + ": " +
+      esc(status) + "</title></circle>";
+  }
+  return '<svg class="mini-graph" viewBox="0 0 ' + W + " " + H +
+    '" role="img" aria-label="Live prerequisite graph with ' + concepts.length +
+    ' concepts">' + edges + nodes + "</svg>";
+}
+
+let monitorSignature = "";
+function renderMonitor() {
+  const ring = document.getElementById("monitor-ring");
+  if (!ring) return;
+  const d = data();
+  const answered = d.DIAGNOSTIC.filter(
+    (q) => typeof state.answers[q.id] === "number").length;
+  const total = Math.max(d.DIAGNOSTIC.length, 1);
+  const pct = Math.round((answered / total) * 100);
+  const circumference = 2 * Math.PI * 52;
+  ring.style.strokeDasharray = circumference.toFixed(1);
+  ring.style.strokeDashoffset = (circumference * (1 - answered / total)).toFixed(1);
+  tweenNumber(document.getElementById("monitor-pct"), pct, (n) => n + "%");
+  document.getElementById("monitor-answered").textContent =
+    answered + " of " + total + " answered";
+  document.getElementById("monitor-stage").textContent =
+    "Stage: " + (STAGE_LABELS[state.stage] || state.stage) +
+    ". Answer questions below and this ring moves with you.";
+
+  const usingSample = answered === 0;
+  const diagnosis = Engine.diagnose(
+    d, d.DIAGNOSTIC, usingSample ? d.SAMPLE_ANSWERS : state.answers);
+  document.getElementById("monitor-source").textContent = usingSample
+    ? "Sample student (demo data)" : "Your answers, this browser";
+  const counts = { secure: 0, shaky: 0, gap: 0, "not-measured": 0 };
+  Object.values(diagnosis.byConcept).forEach((e) => {
+    if (counts[e.status] !== undefined) counts[e.status] += 1;
+  });
+  const conceptTotal = Math.max(d.CONCEPTS.length, 1);
+  [["seg-secure", counts.secure], ["seg-shaky", counts.shaky],
+   ["seg-gap", counts.gap], ["seg-unmeasured", counts["not-measured"]]]
+    .forEach(([id, n]) => {
+      document.getElementById(id).style.width = (n / conceptTotal * 100) + "%";
+    });
+  tweenNumber(document.getElementById("count-secure"), counts.secure, String);
+  tweenNumber(document.getElementById("count-shaky"), counts.shaky, String);
+  tweenNumber(document.getElementById("count-gap"), counts.gap, String);
+  tweenNumber(document.getElementById("count-unmeasured"), counts["not-measured"], String);
+
+  const signature = state.track + "|" + JSON.stringify(counts) + "|" +
+    Object.values(diagnosis.byConcept).map((e) => e.status[0]).join("");
+  if (signature !== monitorSignature) {
+    monitorSignature = signature;
+    document.getElementById("monitor-graph").innerHTML = miniGraphSvg(diagnosis);
+  }
+}
+
+function tickSessionClock() {
+  const el = document.getElementById("monitor-clock");
+  if (!el) return;
+  const secs = Math.floor((Date.now() - SESSION_START) / 1000);
+  el.textContent = String(Math.floor(secs / 60)).padStart(2, "0") + ":" +
+    String(secs % 60).padStart(2, "0") + " on page";
+}
+setInterval(tickSessionClock, 1000);
+
+/* Gentle reveal as sections scroll into view. */
+function initReveal() {
+  const targets = document.querySelectorAll(".monitor, .section, .kpi-strip");
+  if (REDUCED_MOTION || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
+    });
+  }, { threshold: 0.08 });
+  targets.forEach((t) => { t.classList.add("reveal"); io.observe(t); });
 }
 
 function render() {
@@ -596,6 +734,7 @@ function render() {
   renderLab();
   renderSnapshot();
   renderSystemStatus();
+  renderMonitor();
 }
 
 /* ---------- Interactive Lab ---------- */
@@ -736,3 +875,5 @@ document.getElementById("track-loops").addEventListener("click", () => {
 });
 
 render();
+initReveal();
+tickSessionClock();

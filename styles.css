@@ -502,3 +502,87 @@ code { font-family: var(--mono); font-size: 14.5px; background: var(--panel-2); 
   .panel, .trust-card { background: #fff; border-color: #ccc; box-shadow: none; }
   .panel p, td, .lede { color: #222; }
 }
+
+/* ---------- Live session monitor ---------- */
+.monitor { margin: 34px 0 8px; }
+.monitor-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.monitor-head h2 { margin: 4px 0 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; }
+.monitor-meta { display: flex; align-items: center; gap: 12px; }
+.monitor-clock {
+  font-family: var(--mono); font-size: 13px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+  background: var(--panel); font-variant-numeric: tabular-nums;
+}
+.monitor-grid { display: grid; grid-template-columns: 300px 1fr 1.25fr; gap: 16px; }
+.monitor-card {
+  background: linear-gradient(165deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.monitor-card-title {
+  margin: 0 0 14px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-2);
+}
+.monitor-note { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.monitor-ring-card { position: relative; text-align: center; }
+.ring { width: 148px; height: 148px; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--line-soft); stroke-width: 10; }
+.ring-fill {
+  fill: none; stroke: var(--accent-strong); stroke-width: 10; stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 6px rgba(55, 201, 140, 0.45));
+}
+.ring-centre {
+  position: absolute; top: 20px; left: 0; right: 0; height: 148px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.ring-pct { margin: 0; font-size: 38px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ring-label { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.seg-bar {
+  display: flex; height: 26px; border-radius: 8px; overflow: hidden;
+  background: var(--bg-soft); border: 1px solid var(--line-soft);
+}
+.seg { display: block; height: 100%; width: 0; transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.seg-secure { background: var(--secure); }
+.seg-shaky { background: var(--shaky); }
+.seg-gap { background: var(--gap); }
+.seg-unmeasured { background: #3a4a41; }
+.seg-legend { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 9px; }
+.seg-legend li { display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-size: 14px; }
+.seg-legend strong { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot-secure { background: var(--secure); }
+.dot-shaky { background: var(--shaky); }
+.dot-gap { background: var(--gap); }
+.dot-unmeasured { background: #54655b; }
+.mini-graph { width: 100%; height: auto; display: block; }
+.mini-edge { stroke: #33503f; stroke-width: 1.3; }
+.mini-node { stroke: var(--bg); stroke-width: 1.6; transition: fill 0.5s ease; }
+.mini-node.node-secure { fill: var(--secure); }
+.mini-node.node-shaky { fill: var(--shaky); }
+.mini-node.node-gap { fill: var(--gap); animation: node-pulse 1.9s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.mini-node.node-not-measured { fill: #54655b; }
+@keyframes node-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.72; }
+}
+.pulse-dot { animation: dot-pulse 2.2s ease-in-out infinite; }
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(55, 201, 140, 0.20); }
+  50% { box-shadow: 0 0 0 7px rgba(55, 201, 140, 0.05); }
+}
+.bar-fill { transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (max-width: 980px) {
+  .monitor-grid { grid-template-columns: 1fr; }
+  .ring-centre { top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-node.node-gap, .pulse-dot { animation: none; }
+  .reveal { opacity: 1; transform: none; }
+}

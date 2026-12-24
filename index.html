@@ -93,6 +93,53 @@
       <div class="kpi"><p class="kpi-value">0</p><p class="kpi-label">Servers, accounts<br>or tracking</p></div>
     </section>
 
+    <section class="monitor" aria-label="Live session monitor">
+      <div class="monitor-head">
+        <div>
+          <p class="eyebrow">Live session monitor</p>
+          <h2>Your diagnosis, updating as you answer</h2>
+        </div>
+        <div class="monitor-meta">
+          <span class="tag" id="monitor-source">Sample student</span>
+          <span class="monitor-clock" id="monitor-clock" aria-label="Time on this page">00:00</span>
+        </div>
+      </div>
+      <div class="monitor-grid">
+        <div class="monitor-card monitor-ring-card">
+          <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="Diagnostic progress ring">
+            <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+            <circle class="ring-fill" id="monitor-ring" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-centre">
+            <p class="ring-pct" id="monitor-pct">0%</p>
+            <p class="ring-label" id="monitor-answered">0 of 12 answered</p>
+          </div>
+          <p class="monitor-note" id="monitor-stage">Stage: Overview. Answer questions below and this ring moves with you.</p>
+        </div>
+        <div class="monitor-card">
+          <p class="monitor-card-title">Concept status</p>
+          <div class="seg-bar" role="img" aria-label="Secure, shaky and gap concept counts">
+            <span class="seg seg-secure" id="seg-secure"></span>
+            <span class="seg seg-shaky" id="seg-shaky"></span>
+            <span class="seg seg-gap" id="seg-gap"></span>
+            <span class="seg seg-unmeasured" id="seg-unmeasured"></span>
+          </div>
+          <ul class="seg-legend">
+            <li><span class="legend-dot dot-secure"></span>Secure<strong id="count-secure">0</strong></li>
+            <li><span class="legend-dot dot-shaky"></span>Shaky<strong id="count-shaky">0</strong></li>
+            <li><span class="legend-dot dot-gap"></span>Gap<strong id="count-gap">0</strong></li>
+            <li><span class="legend-dot dot-unmeasured"></span>Not measured<strong id="count-unmeasured">0</strong></li>
+          </ul>
+          <p class="monitor-note">Counts come from the same deterministic engine that scores the diagnostic. Nothing is estimated.</p>
+        </div>
+        <div class="monitor-card monitor-graph-card">
+          <p class="monitor-card-title">Knowledge graph, live</p>
+          <div id="monitor-graph"></div>
+          <p class="monitor-note" id="monitor-graph-note">Each dot is a real concept; lines are prerequisites. Gap concepts pulse until repaired.</p>
+        </div>
+      </div>
+    </section>
+
     <section id="workflow" class="section" aria-label="How it works">
       <div class="section-head">
         <p class="eyebrow">Workflow</p>
