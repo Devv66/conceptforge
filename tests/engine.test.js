@@ -1,0 +1,165 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const imaging = require("../src/data.js");
+const loops = require("../src/loops.js");
+const engine = require("../src/engine.js");
+
+function correctAnswers(questions) {
+  const answers = {};
+  for (const question of questions) {
+    answers[question.id] = question.options.findIndex((o) => o.correct);
+  }
+  return answers;
+}
+function wrongAnswers(questions) {
+  const answers = {};
+  for (const question of questions) {
+    answers[question.id] = question.options.findIndex((o) => !o.correct);
+  }
+  return answers;
+}
+
+test("imaging content bank is internally valid", () => {
+  assert.deepEqual(engine.validateData(imaging), []);
+});
+
+test("loops content bank is internally valid", () => {
+  assert.deepEqual(engine.validateData(loops), []);
+});
+
+test("every concept is measured in diagnostic and retest, both tracks", () => {
+  for (const data of [imaging, loops]) {
+    for (const concept of data.CONCEPTS) {
+      assert.ok(data.DIAGNOSTIC.some((q) => q.concept === concept.id), concept.id);
+      assert.ok(data.RETEST.some((q) => q.concept === concept.id), concept.id);
+    }
+  }
+});
+
+test("perfect attempt scores 100 and needs no study path", () => {
+  const answers = correctAnswers(imaging.DIAGNOSTIC);
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, answers);
+  assert.equal(diagnosis.scored.percent, 100);
+  assert.equal(diagnosis.misconceptions.length, 0);
+  assert.deepEqual(diagnosis.studyPath, []);
+});
+
+test("all-wrong attempt scores 0 and tags every misconception", () => {
+  const answers = wrongAnswers(imaging.DIAGNOSTIC);
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, answers);
+  assert.equal(diagnosis.scored.correct, 0);
+  const tagged = diagnosis.misconceptions.reduce((sum, m) => sum + m.count, 0);
+  assert.equal(tagged, imaging.DIAGNOSTIC.length);
+});
+
+test("diagnosis is deterministic", () => {
+  const a = engine.diagnose(imaging, imaging.DIAGNOSTIC, imaging.SAMPLE_ANSWERS);
+  const b = engine.diagnose(imaging, imaging.DIAGNOSTIC, imaging.SAMPLE_ANSWERS);
+  assert.deepEqual(a, b);
+});
+
+test("sample student: known score and misconceptions", () => {
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, imaging.SAMPLE_ANSWERS);
+  assert.equal(diagnosis.scored.correct, 4);
+  assert.equal(diagnosis.scored.total, 12);
+  const ids = diagnosis.misconceptions.map((m) => m.id);
+  assert.ok(ids.includes("quantity-quality-swap"));
+  assert.ok(ids.includes("linear-distance"));
+  assert.ok(ids.includes("plane-swap"));
+});
+
+test("study path respects prerequisite order", () => {
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, imaging.SAMPLE_ANSWERS);
+  const position = new Map(diagnosis.studyPath.map((id, i) => [id, i]));
+  for (const concept of imaging.CONCEPTS) {
+    if (!position.has(concept.id)) continue;
+    for (const prereq of concept.prereqs) {
+      if (position.has(prereq)) {
+        assert.ok(position.get(prereq) < position.get(concept.id),
+          prereq + " must come before " + concept.id);
+      }
+    }
+  }
+});
+
+test("errors pointing at a prerequisite flag it as a likely gap", () => {
+  const answers = correctAnswers(imaging.DIAGNOSTIC);
+  // Miss exposure factors in the quantity/quality way, which points at radiation basics.
+  const q = imaging.DIAGNOSTIC.find((item) => item.id === "d01");
+  answers.d01 = q.options.findIndex((o) => o.misconception === "quantity-quality-swap");
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, answers);
+  assert.equal(diagnosis.byConcept["radiation-basics"].status, "secure");
+  assert.equal(diagnosis.byConcept["radiation-basics"].likelyPrereqGap, true);
+  assert.ok(diagnosis.studyPath.includes("radiation-basics"));
+});
+
+test("retest only re-measures missed or named concepts", () => {
+  const answers = correctAnswers(imaging.DIAGNOSTIC);
+  const q = imaging.DIAGNOSTIC.find((item) => item.id === "d07");
+  answers.d07 = q.options.findIndex((o) => !o.correct);
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, answers);
+  const retest = engine.retestQuestions(imaging, diagnosis);
+  assert.deepEqual(retest.map((item) => item.concept), ["anatomy-planes"]);
+});
+
+test("retest questions differ from diagnostic questions", () => {
+  const diagnosticPrompts = new Set(imaging.DIAGNOSTIC.map((q) => q.prompt));
+  for (const question of imaging.RETEST) {
+    assert.ok(!diagnosticPrompts.has(question.prompt), question.id);
+  }
+});
+
+test("compareAttempts reports resolved concepts and misconceptions", () => {
+  const before = imaging.SAMPLE_ANSWERS;
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, before);
+  const retest = engine.retestQuestions(imaging, diagnosis);
+  const after = correctAnswers(retest);
+  const comparison = engine.compareAttempts(imaging, imaging.DIAGNOSTIC, before, retest, after);
+  assert.equal(comparison.after.percent, 100);
+  assert.ok(comparison.concepts.some((c) => c.change === "resolved"));
+  assert.equal(comparison.misconceptionsPersistent.length, 0);
+  assert.ok(comparison.misconceptionsResolved.length > 0);
+});
+
+test("compareAttempts reports persistent misconceptions honestly", () => {
+  const before = imaging.SAMPLE_ANSWERS;
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, before);
+  const retest = engine.retestQuestions(imaging, diagnosis);
+  const after = wrongAnswers(retest);
+  const comparison = engine.compareAttempts(imaging, imaging.DIAGNOSTIC, before, retest, after);
+  assert.ok(comparison.concepts.some((c) => c.change === "still-open"));
+});
+
+test("unanswered questions are not counted as misconceptions", () => {
+  const diagnosis = engine.diagnose(imaging, imaging.DIAGNOSTIC, {});
+  assert.equal(diagnosis.scored.answered, 0);
+  assert.equal(diagnosis.misconceptions.length, 0);
+  assert.ok(Object.values(diagnosis.byConcept).every((c) => c.status === "not-measured"));
+});
+
+test("loops track: sample student diagnosis", () => {
+  const diagnosis = engine.diagnose(loops, loops.DIAGNOSTIC, loops.SAMPLE_ANSWERS);
+  assert.equal(diagnosis.scored.correct, 0);
+  const ids = diagnosis.misconceptions.map((m) => m.id);
+  assert.ok(ids.includes("assignment-as-equality"));
+  assert.ok(ids.includes("accumulator-reset"));
+  assert.ok(diagnosis.studyPath.indexOf("variables") < diagnosis.studyPath.indexOf("accumulator"));
+});
+
+test("ancestorsOf walks the full chain", () => {
+  const ancestors = engine.ancestorsOf(imaging.CONCEPTS, "projections");
+  assert.ok(ancestors.has("anatomy-planes"));
+  assert.ok(ancestors.has("image-geometry"));
+  assert.ok(ancestors.has("inverse-square"));
+  assert.ok(ancestors.has("radiation-basics"));
+  assert.ok(ancestors.has("atomic-structure"));
+});
+
+test("validateData catches a broken bank", () => {
+  const broken = JSON.parse(JSON.stringify(imaging));
+  broken.DIAGNOSTIC[0].options[0].correct = false;
+  broken.DIAGNOSTIC[0].options[0].misconception = "does-not-exist";
+  const problems = engine.validateData(broken);
+  assert.ok(problems.length >= 2);
+});

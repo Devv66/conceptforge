@@ -1,0 +1,12 @@
+{
+  "name": "conceptforge",
+  "version": "1.0.0",
+  "description": "Understand. Diagnose. Rebuild. Misconception diagnostic with prerequisite mapping, Socratic hints, interactive lab and measured retest.",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "evaluate": "node scripts/evaluate.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}

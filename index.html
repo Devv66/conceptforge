@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConceptForge — Understand. Diagnose. Rebuild.</title>
+<meta name="description" content="Find whether a wrong answer is a concept error or a missing prerequisite, fix it with a targeted micro-lesson, and measure the change.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div>
+      <p class="brand">ConceptForge</p>
+      <p class="brand-sub">Understand. Diagnose. Rebuild.</p>
+    </div>
+    <nav class="header-nav" aria-label="Sections">
+      <a href="#workflow">How it works</a>
+      <a href="#app">Diagnostic</a>
+      <a href="#lab">Interactive lab</a>
+      <a href="#method">Method</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>A wrong answer has a cause. Find it before you revise.</h1>
+    <p class="lede">
+      Students often cannot tell whether they missed a question because the concept itself
+      is unclear, or because an earlier prerequisite was never secure. ConceptForge separates
+      the two. Every wrong option in the diagnostic is tagged with the misconception it
+      reveals and the prerequisite it points back to, so the result is a study path in
+      dependency order, not just a score.
+    </p>
+    <div class="intro-actions">
+      <button id="start-btn" class="btn btn-primary" type="button">Start the diagnostic</button>
+      <button id="sample-btn" class="btn" type="button">Load a sample student</button>
+    </div>
+    <p class="privacy-note">
+      Privacy: answers are stored only in this browser (local storage). Nothing is sent to a
+      server, and you can clear everything at any time.
+    </p>
+  </section>
+
+  <section id="workflow" class="workflow" aria-label="How it works">
+    <ol class="steps">
+      <li><strong>Diagnose.</strong> Twelve questions across physics, image formation, technique, safety and anatomy.</li>
+      <li><strong>Locate the cause.</strong> Misconceptions are named, and gaps are highlighted on the prerequisite map.</li>
+      <li><strong>Repair in order.</strong> Short micro-lessons follow the dependency path, earliest gap first.</li>
+      <li><strong>Retest and measure.</strong> Parallel questions re-measure the same concepts, before and after.</li>
+    </ol>
+  </section>
+
+  <section class="track-picker" aria-label="Choose a subject">
+    <p class="track-label">Subject</p>
+    <div class="row-actions" role="group" aria-label="Subject tracks">
+      <button id="track-imaging" class="btn btn-primary" type="button">Medical imaging</button>
+      <button id="track-loops" class="btn" type="button">Programming loops</button>
+    </div>
+    <p class="muted small" id="track-note">Allied health example: 12 questions across physics, image formation, technique, safety and anatomy.</p>
+  </section>
+
+  <section id="app" class="app" aria-live="polite">
+    <div id="app-root"></div>
+  </section>
+
+  <section id="lab" class="method">
+    <h2>Interactive lab</h2>
+    <p class="muted">Change one variable at a time and watch the deterministic model respond. The lab uses the same rules the diagnostic tests, so what you see here is what the questions mean.</p>
+    <div id="lab-root"></div>
+  </section>
+
+  <section id="method" class="method">
+    <h2>Method, in plain terms</h2>
+    <div class="method-grid">
+      <div>
+        <h3>Deterministic, not guessed</h3>
+        <p>
+          Scoring and diagnosis are fixed rules over tagged options. The same answers always
+          produce the same report, and every claim traces back to a specific option the
+          student chose. No language model grades the student.
+        </p>
+      </div>
+      <div>
+        <h3>Prerequisite graph</h3>
+        <p>
+          Concepts form a dependency graph: attenuation depends on atomic structure and
+          radiation basics, projections depend on anatomy planes and geometry, and so on.
+          When errors point at an earlier concept, that concept enters the study path first.
+        </p>
+      </div>
+      <div>
+        <h3>Measured change</h3>
+        <p>
+          The retest uses different questions for the same concepts. Progress is reported per
+          concept and per misconception: resolved, persistent, or new. A single percentage
+          is never the whole story.
+        </p>
+      </div>
+      <div>
+        <h3>Honest limits</h3>
+        <p>
+          Twelve questions cannot certify competence. One question per concept can misjudge
+          a student who guessed or slipped. The tool is a revision guide for students and a
+          misconception summary for teachers, not an exam and not clinical advice.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ConceptForge. Built for ConstructEd 2026. Educational use only.</p>
+  </div>
+</footer>
+
+<script src="src/data.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/loops.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
