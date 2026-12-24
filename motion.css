@@ -1,0 +1,166 @@
+/* ConceptForge motion layer: a living knowledge-graph scene.
+   The hero is a constellation of concept nodes that answers the cursor,
+   cards tilt in 3D with a travelling glare, and scroll drives parallax.
+   Transform/opacity only. All of it stands down for reduced motion,
+   coarse pointers and small screens. */
+
+:root { --mx: 50%; --my: 50%; }
+
+/* Cursor spotlight that washes the whole console */
+.cf-spotlight {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(560px circle at var(--mx) var(--my),
+    rgba(55, 201, 140, 0.075), rgba(55, 201, 140, 0.02) 42%, transparent 68%);
+  opacity: 0; transition: opacity 0.6s ease;
+}
+body.cf-pointer .cf-spotlight { opacity: 1; }
+.shell { position: relative; z-index: 2; }
+
+/* Scroll progress: a diagnostic trace across the top */
+.cf-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong), #8fe3bd);
+  transform-origin: 0 50%; transform: scaleX(0);
+  box-shadow: 0 0 12px rgba(55, 201, 140, 0.55);
+  pointer-events: none;
+}
+
+/* ---------- Hero scene ---------- */
+.hero { position: relative; isolation: isolate; }
+.cf-constellation {
+  position: absolute; inset: -30px -20px; z-index: -1;
+  width: calc(100% + 40px); height: calc(100% + 60px);
+  pointer-events: none; opacity: 0.9;
+  -webkit-mask-image: radial-gradient(120% 105% at 50% 42%, #000 55%, transparent 98%);
+          mask-image: radial-gradient(120% 105% at 50% 42%, #000 55%, transparent 98%);
+}
+.hero-copy { will-change: transform; }
+.hero h1 {
+  background: linear-gradient(100deg, var(--ink) 30%, #b9f0d4 50%, var(--ink) 70%);
+  background-size: 220% 100%; background-position: 120% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: cf-headline-in 1s cubic-bezier(0.22, 1, 0.36, 1) both,
+             cf-headline-shine 7s ease-in-out 1.2s infinite;
+}
+@keyframes cf-headline-in {
+  from { opacity: 0; transform: translateY(26px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes cf-headline-shine {
+  0%, 55%, 100% { background-position: 120% 0; }
+  80% { background-position: -20% 0; }
+}
+.hero .eyebrow, .hero .lede, .hero .intro-actions, .hero .track-note {
+  animation: cf-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero .lede { animation-delay: 0.12s; }
+.hero .intro-actions { animation-delay: 0.22s; }
+.hero .track-note { animation-delay: 0.3s; }
+@keyframes cf-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Snapshot floats in 3D above the constellation, glare follows cursor */
+.snapshot {
+  position: relative; transform-style: preserve-3d; will-change: transform;
+  animation: cf-snapshot-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+@keyframes cf-snapshot-in {
+  from { opacity: 0; transform: perspective(1100px) rotateY(-9deg) rotateX(4deg) translateY(30px); }
+  to   { opacity: 1; transform: perspective(1100px) rotateY(0) rotateX(0) translateY(0); }
+}
+.snapshot::after, .monitor-card::after, .pipeline li::after, .trust-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; opacity: 0; transition: opacity 0.35s ease;
+  background: radial-gradient(340px circle at var(--mx) var(--my),
+    rgba(143, 227, 189, 0.13), transparent 65%);
+}
+.snapshot:hover::after, .monitor-card:hover::after,
+.pipeline li:hover::after, .trust-card:hover::after { opacity: 1; }
+
+/* Floating depth labels orbiting the snapshot */
+.cf-chip {
+  position: absolute; z-index: 3; pointer-events: none;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  color: #b9f0d4; background: rgba(16, 32, 25, 0.82);
+  border: 1px solid rgba(55, 201, 140, 0.45); border-radius: 999px;
+  padding: 5px 11px; white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+}
+.cf-chip::before {
+  content: ""; display: inline-block; width: 6px; height: 6px;
+  border-radius: 50%; margin-right: 7px; vertical-align: 1px;
+  background: var(--accent-strong); box-shadow: 0 0 8px var(--accent-strong);
+}
+.cf-chip-gap::before { background: var(--gap); box-shadow: 0 0 8px var(--gap); }
+.cf-chip-shaky::before { background: var(--shaky); box-shadow: 0 0 8px var(--shaky); }
+
+/* ---------- Cards: 3D tilt + lift ---------- */
+.monitor-card, .pipeline li, .trust-card {
+  position: relative; transform-style: preserve-3d; will-change: transform;
+}
+.pipeline li, .trust-card { overflow: hidden; }
+.monitor-card { transition: border-color 0.3s ease, box-shadow 0.3s ease; }
+.monitor-card:hover { border-color: #33503f; box-shadow: 0 26px 54px rgba(0, 0, 0, 0.45); }
+.pipeline .step-num { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, color 0.3s ease; }
+.pipeline li.cf-in .step-num { transform: scale(1.12) rotate(-6deg); }
+.pipeline li:hover .step-num { background: var(--accent); color: var(--accent-ink); transform: scale(1.18) rotate(4deg); }
+.trust-card { transition: border-color 0.3s ease; }
+.trust-card:hover { border-color: #33503f; }
+
+/* KPI numbers count up from real values; strip reacts as one instrument */
+.kpi { position: relative; transition: background 0.3s ease; }
+.kpi:hover { background: var(--panel-2); }
+.kpi-value { font-variant-numeric: tabular-nums; }
+
+/* Magnetic primary actions get a travelling sheen */
+.btn-primary { position: relative; overflow: hidden; will-change: transform; }
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform 0.7s ease;
+}
+.btn-primary:hover::after { transform: translateX(120%); }
+.btn { will-change: transform; }
+
+/* Rail nav: scrollspy state + sliding marker */
+.rail-nav a { position: relative; transition: background 0.2s ease, color 0.2s ease, transform 0.25s ease; }
+.rail-nav a::before {
+  content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px;
+  border-radius: 3px; background: var(--accent-strong);
+  transform: scaleY(0); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 10px rgba(55, 201, 140, 0.7);
+}
+.rail-nav a.cf-active { background: var(--panel-2); color: var(--ink); transform: translateX(4px); }
+.rail-nav a.cf-active::before { transform: scaleY(1); }
+.brand-mark { transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.brand-block:hover .brand-mark { transform: rotate(24deg) scale(1.08); }
+
+/* Section heads slide their eyebrow rule in on reveal */
+.section-head .eyebrow, .monitor-head .eyebrow { position: relative; padding-left: 0; transition: padding-left 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.section-head .eyebrow::before, .monitor-head .eyebrow::before {
+  content: ""; position: absolute; left: 0; top: 50%; height: 2px; width: 0;
+  background: var(--accent-strong); transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.in .section-head .eyebrow, .monitor.reveal.in .eyebrow { padding-left: 34px; }
+.reveal.in .section-head .eyebrow::before, .monitor.reveal.in .eyebrow::before { width: 24px; }
+
+:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; border-radius: 4px; }
+
+@media (max-width: 760px) {
+  .cf-chip { display: none; }
+  .cf-constellation { opacity: 0.55; }
+  .hero h1 { animation: cf-headline-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-spotlight, .cf-progress, .cf-chip { display: none; }
+  .hero h1, .hero .eyebrow, .hero .lede, .hero .intro-actions,
+  .hero .track-note, .snapshot { animation: none; }
+  .hero h1 { color: var(--ink); background: none; -webkit-background-clip: initial; background-clip: initial; }
+  .snapshot::after, .monitor-card::after, .pipeline li::after, .trust-card::after { display: none; }
+  .pipeline .step-num, .rail-nav a, .brand-mark { transition: none; }
+}
+
+.seg-legend strong, .ring-pct { display: inline-block; }

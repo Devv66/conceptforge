@@ -60,6 +60,18 @@ a score distribution does not say which misconception to reteach.
   not a competence certificate, and not clinical advice. The exposure lab uses a
   simplified relative model for learning direction and size of effects.
 
+## Motion design
+
+The console is a living knowledge graph, not a poster. A canvas constellation
+of concept nodes behind the hero leans toward the cursor and links to it, a
+click sends a repair pulse through the graph, the sample diagnosis floats in
+3D with cursor-tracked glare and orbiting depth labels, instrument cards tilt,
+primary actions are magnetic, KPI counters count up from the real values, and
+scroll drives parallax, a progress trace and a scrollspy rail. It is a
+separate decorative layer (`motion.css` / `motion.js`) that never touches app
+state, uses transform/opacity only, pauses off-screen, and stands down for
+`prefers-reduced-motion`, coarse pointers and small screens.
+
 ## Run it
 
 No build step and no dependencies.
