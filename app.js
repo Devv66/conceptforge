@@ -114,7 +114,7 @@ function graphSvg(diagnosis) {
     columns[depth[c.id]] = columns[depth[c.id]] || [];
     columns[depth[c.id]].push(c);
   });
-  const colW = 210, rowH = 64, padX = 16, padY = 18;
+  const colW = 196, rowH = 64, padX = 16, padY = 18;
   const maxCol = Math.max.apply(null, Object.keys(columns).map(Number));
   const maxRows = Math.max.apply(null, Object.values(columns).map((a) => a.length));
   const width = padX * 2 + (maxCol + 1) * colW;
@@ -125,35 +125,39 @@ function graphSvg(diagnosis) {
       pos[c.id] = { x: padX + Number(col) * colW, y: padY + i * rowH };
     });
   });
-  const fill = { secure: "#e8f1e8", shaky: "#f6efdc", gap: "#f7e9e6", "not-measured": "#eef1f4" };
-  const stroke = { secure: "#2e6b34", shaky: "#8a6414", gap: "#9c3d2e", "not-measured": "#8b95a1" };
+  const fill = { secure: "#17301f", shaky: "#33270f", gap: "#371d16", "not-measured": "#1a2620" };
+  const stroke = { secure: "#4cc38a", shaky: "#d9a441", gap: "#e0785f", "not-measured": "#54655b" };
   let edges = "";
   let nodes = "";
   for (const c of concepts) {
     for (const p of c.prereqs) {
       const a = pos[p], b = pos[c.id];
-      edges += '<line x1="' + (a.x + 178) + '" y1="' + (a.y + 22) + '" x2="' + b.x +
-        '" y2="' + (b.y + 22) + '" stroke="#b9c2cc" stroke-width="1.5"/>';
+      edges += '<line x1="' + (a.x + 168) + '" y1="' + (a.y + 22) + '" x2="' + (b.x - 3) +
+        '" y2="' + (b.y + 22) + '" stroke="#3d5547" stroke-width="1.6" marker-end="url(#cf-arrow)"/>';
     }
   }
   for (const c of concepts) {
     const entry = diagnosis.byConcept[c.id];
     const p = pos[c.id];
     const flag = entry.likelyPrereqGap ? " (prerequisite gap)" : "";
-    nodes += '<g><rect x="' + p.x + '" y="' + p.y + '" width="178" height="44" rx="4" fill="' +
-      fill[entry.status] + '" stroke="' + stroke[entry.status] + '"/>' +
-      '<text x="' + (p.x + 10) + '" y="' + (p.y + 20) + '" font-size="13" fill="#1c242e"' +
-      (c.title.length > 24 ? ' textLength="158" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
+    nodes += '<g><rect x="' + p.x + '" y="' + p.y + '" width="168" height="44" rx="10" fill="' +
+      fill[entry.status] + '" stroke="' + stroke[entry.status] + '" stroke-width="1.3"/>' +
+      '<circle cx="' + (p.x + 15) + '" cy="' + (p.y + 16) + '" r="4" fill="' + stroke[entry.status] + '"/>' +
+      '<text x="' + (p.x + 26) + '" y="' + (p.y + 20) + '" font-size="12.5" font-weight="600" fill="#e9f1ec"' +
+      (c.title.length > 22 ? ' textLength="132" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
       esc(c.title) + "</text>" +
-      '<text x="' + (p.x + 10) + '" y="' + (p.y + 37) + '" font-size="11" fill="#5a6572">' +
+      '<text x="' + (p.x + 26) + '" y="' + (p.y + 37) + '" font-size="11" fill="#93a89b">' +
       esc(entry.status + flag) + "</text></g>";
   }
   return '<div class="map-scroll"><svg width="' + width + '" height="' + height +
-    '" role="img" aria-label="Prerequisite knowledge graph">' + edges + nodes + "</svg></div>" +
+    '" role="img" aria-label="Prerequisite knowledge graph">' +
+    '<defs><marker id="cf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+    '<path d="M 0 0 L 10 5 L 0 10 z" fill="#3d5547"/></marker></defs>' +
+    edges + nodes + "</svg></div>" +
     '<div class="map-legend">' +
-    '<span><span class="legend-dot" style="background:#2e6b34"></span>Secure</span>' +
-    '<span><span class="legend-dot" style="background:#8a6414"></span>Shaky</span>' +
-    '<span><span class="legend-dot" style="background:#9c3d2e"></span>Gap</span>' +
+    '<span><span class="legend-dot" style="background:#4cc38a"></span>Secure</span>' +
+    '<span><span class="legend-dot" style="background:#d9a441"></span>Shaky</span>' +
+    '<span><span class="legend-dot" style="background:#e0785f"></span>Gap</span>' +
     '<span>Arrows point from prerequisite to the concept that needs it.</span></div>';
 }
 
@@ -163,15 +167,25 @@ function renderIdle() {
   const history = state.history.filter((h) => h.track === state.track);
   let historyHtml = "";
   if (history.length) {
-    historyHtml = "<h3>Past attempts on this device</h3><table><thead><tr><th>When</th>" +
+    historyHtml = "<h3>Past attempts on this device</h3>" +
+      '<div class="table-scroll"><table><thead><tr><th>When</th>' +
       "<th>Diagnostic</th><th>Retest</th></tr></thead><tbody>" +
       history.slice().reverse().map((h) =>
         "<tr><td>" + esc(h.when) + "</td><td>" + h.before + "</td><td>" + h.after + "</td></tr>"
-      ).join("") + "</tbody></table>";
+      ).join("") + "</tbody></table></div>";
   }
+  const d = data();
   root.innerHTML =
-    '<div class="panel"><h2>Diagnostic Engine</h2>' +
+    '<div class="panel"><div class="panel-head"><div>' +
+    '<p class="eyebrow">Workspace &middot; ' + esc(TRACKS[state.track].label) + "</p>" +
+    "<h2>Diagnostic Engine</h2></div>" +
+    '<span class="tag tag-secure">Local-only</span></div>' +
     "<p>" + esc(TRACKS[state.track].note) + "</p>" +
+    '<div class="stat-chips">' +
+    '<span class="stat-chip"><strong>' + d.CONCEPTS.length + "</strong> concepts mapped</span>" +
+    '<span class="stat-chip"><strong>' + d.DIAGNOSTIC.length + "</strong> diagnostic questions</span>" +
+    '<span class="stat-chip"><strong>' + Object.keys(d.MISCONCEPTIONS).length + "</strong> misconception tags</span>" +
+    '<span class="stat-chip"><strong>' + d.RETEST.length + "</strong> parallel retest questions</span></div>" +
     "<p class=\"muted\">Answer honestly. Wrong answers are the useful part: each one is tagged " +
     "with the misconception behind it. The Socratic Tutor can give hints, never the answer.</p>" +
     '<div class="row-actions">' +
@@ -198,7 +212,8 @@ function clearAll() {
   const track = state.track;
   state = defaultState();
   state.track = track;
-  saveState(); render();
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* private mode */ }
+  render();
 }
 
 function renderQuiz(isRetest) {
@@ -208,7 +223,10 @@ function renderQuiz(isRetest) {
   const answers = isRetest ? state.retestAnswers : state.answers;
   const answeredCount = questions.filter((question) => typeof answers[question.id] === "number").length;
 
-  let html = '<div class="panel"><h2>' + (isRetest ? "Mastery Engine: retest" : "Diagnostic Engine") + "</h2>" +
+  let html = '<div class="panel"><div class="panel-head"><div>' +
+    '<p class="eyebrow">' + (isRetest ? "Mastery Engine &middot; Retest" : "Diagnostic Engine") + "</p>" +
+    "<h2>" + (isRetest ? "Retest with new questions" : "Answer, then see the cause") + "</h2></div>" +
+    '<span class="tag tag-secure">Saved on this device</span></div>' +
     '<div class="progress-line"><span>' + answeredCount + " of " + questions.length +
     ' answered</span><span>' + esc(TRACKS[state.track].label) + "</span></div>" +
     '<div class="progress-bar"><div class="progress-fill" style="width:' +
@@ -218,8 +236,8 @@ function renderQuiz(isRetest) {
     const concept = conceptById(question.concept);
     const hintsShown = state.hintsUsed[question.id] || 0;
     const hints = socraticHints(question);
-    html += '<div class="lesson"><p class="muted small">Question ' + (index + 1) + " · " +
-      esc(concept.title) + "</p>" +
+    html += '<div class="q-card"><p class="q-meta">Question ' + (index + 1) + " of " + questions.length +
+      ' &middot; <span class="q-concept">' + esc(concept.title) + "</span></p>" +
       '<p class="question-prompt">' + esc(question.prompt) + "</p>" +
       '<div class="options" role="group" aria-label="Options for question ' + (index + 1) + '">';
     Engine.displayOrder(question).forEach((optionIndex, displayIndex) => {
@@ -231,7 +249,7 @@ function renderQuiz(isRetest) {
     });
     html += "</div>";
     if (hintsShown > 0) {
-      html += '<div class="tutor-box"><p class="small"><strong>Socratic Tutor</strong></p>' +
+      html += '<div class="tutor-box"><p class="tutor-name">Socratic Tutor</p>' +
         hints.slice(0, hintsShown).map((h) => '<p class="small">' + esc(h) + "</p>").join("") + "</div>";
     }
     if (hintsShown < hints.length) {
@@ -287,17 +305,30 @@ function recordHistory() {
 function renderDiagnosis() {
   const diagnosis = Engine.diagnose(data(), data().DIAGNOSTIC, state.answers);
   const scored = diagnosis.scored;
-  let html = '<div class="panel"><h2>Diagnosis</h2>' +
-    '<p class="score-line">' + scored.correct + " of " + scored.total + " correct (" +
-    scored.percent + "%).</p>" +
-    '<p class="muted">The score is the least interesting part. Below is why the wrong ' +
-    "answers happened, and the order to repair them in.</p>";
+  const counts = { secure: 0, shaky: 0, gap: 0 };
+  Object.values(diagnosis.byConcept).forEach((e) => { if (counts[e.status] !== undefined) counts[e.status] += 1; });
+  let html = '<div class="panel"><div class="panel-head"><div>' +
+    '<p class="eyebrow">Diagnosis &middot; ' + esc(TRACKS[state.track].label) + "</p>" +
+    "<h2>Why the wrong answers happened</h2></div>" +
+    '<span class="tag tag-secure">Deterministic</span></div>' +
+    '<div class="score-row"><div class="score-ring" style="--pct:' + scored.percent + '">' +
+    '<div class="score-ring-inner"><span class="pct">' + scored.percent + '%</span>' +
+    '<span class="pct-lbl">correct</span></div></div><div>' +
+    '<p class="score-line">' + scored.correct + " of " + scored.total + " correct</p>" +
+    '<p class="muted">The score is the least interesting part. Below is the cause of each ' +
+    "error, and the order to repair them in.</p>" +
+    '<div class="stat-chips" style="margin-bottom:0">' +
+    '<span class="stat-chip"><strong>' + counts.secure + "</strong> secure</span>" +
+    '<span class="stat-chip"><strong>' + counts.shaky + "</strong> shaky</span>" +
+    '<span class="stat-chip"><strong>' + counts.gap + "</strong> gaps</span>" +
+    '<span class="stat-chip"><strong>' + diagnosis.misconceptions.length + "</strong> misconceptions</span>" +
+    "</div></div></div>";
 
   if (diagnosis.misconceptions.length === 0) {
     html += "<p>No misconceptions detected. Every measured concept is secure. " +
       "Try the other subject, or use the lab to test edge cases.</p>";
   } else {
-    html += "<h3>Misconceptions found</h3><table><thead><tr><th>Pattern</th><th>Times</th>" +
+    html += "<h3>Misconceptions found</h3>" + '<div class="table-scroll"><table><thead><tr><th>Pattern</th><th>Times</th>' +
       "<th>What it means</th><th></th></tr></thead><tbody>";
     diagnosis.misconceptions.forEach((m, i) => {
       html += "<tr><td>" + esc(m.title) + "</td><td>" + m.count + "</td><td>" +
@@ -307,12 +338,12 @@ function renderDiagnosis() {
         tutorQuestions(m.id).map((question) => '<p class="small">' + esc(question) + "</p>").join("") +
         "</td></tr>";
     });
-    html += "</tbody></table>";
+    html += "</tbody></table></div>";
   }
 
   html += "<h3>Knowledge Graph</h3>" + graphSvg(diagnosis);
 
-  html += "<h3>Concept by concept</h3><table><thead><tr><th>Concept</th><th>Status</th>" +
+  html += "<h3>Concept by concept</h3>" + '<div class="table-scroll"><table><thead><tr><th>Concept</th><th>Status</th>' +
     "<th>Evidence</th></tr></thead><tbody>";
   for (const c of data().CONCEPTS) {
     const entry = diagnosis.byConcept[c.id];
@@ -324,7 +355,7 @@ function renderDiagnosis() {
       (entry.likelyPrereqGap ? ' <span class="tag tag-shaky">prerequisite gap</span>' : "") +
       "</td><td>" + esc(evidence) + "</td></tr>";
   }
-  html += "</tbody></table>";
+  html += "</tbody></table></div>";
 
   html += "<h3>Question review</h3>" +
     '<p class="muted small">Every answer, what it revealed, and why. ' +
@@ -333,24 +364,29 @@ function renderDiagnosis() {
     const chosenIndex = state.answers[question.id];
     const chosen = typeof chosenIndex === "number" ? question.options[chosenIndex] : null;
     const correctOption = question.options.find((option) => option.correct);
-    html += '<div class="lesson"><p class="question-prompt" style="font-size:17px">' +
-      esc(question.prompt) + "</p>" +
-      '<p class="small">Your answer: <strong>' +
-      esc(chosen ? chosen.text : "not answered") + "</strong>" +
-      (chosen && chosen.correct ? " (correct)" : "") + "</p>";
+    const verdict = chosen && chosen.correct
+      ? '<span class="verdict verdict-ok">Correct</span>'
+      : '<span class="verdict verdict-bad">' + (chosen ? "Misconception evidence" : "Not answered") + "</span>";
+    html += '<div class="review-card ' + (chosen && chosen.correct ? "is-correct" : "is-wrong") + '">' +
+      verdict + '<p class="question-prompt">' + esc(question.prompt) + "</p>" +
+      '<p>Your answer: <strong>' + esc(chosen ? chosen.text : "not answered") + "</strong></p>";
     if (chosen && !chosen.correct) {
-      html += '<p class="small">Correct answer: <strong>' + esc(correctOption.text) +
+      html += '<p>Correct answer: <strong>' + esc(correctOption.text) +
         "</strong></p>";
     }
     if (chosen && chosen.why) {
-      html += '<p class="small muted">' + esc(chosen.why) + "</p>";
+      html += '<p class="muted">' + esc(chosen.why) + "</p>";
     }
     html += "</div>";
   }
 
   if (diagnosis.studyPath.length) {
-    html += "<h3>Rebuild path, in dependency order</h3><ol>" +
-      diagnosis.studyPath.map((id) => "<li>" + esc(conceptById(id).title) + "</li>").join("") +
+    html += "<h3>Rebuild path, in dependency order</h3>" +
+      '<p class="muted small">Earliest prerequisite first, so each lesson makes the next one easier.</p>' +
+      '<ol class="path-list">' +
+      diagnosis.studyPath.map((id, i) =>
+        '<li><span class="path-num">' + (i + 1) + "</span>" + esc(conceptById(id).title) +
+        '<span class="path-area">' + esc(conceptById(id).area) + "</span></li>").join("") +
       "</ol>" +
       '<div class="row-actions"><button class="btn btn-primary" id="to-lessons" type="button">' +
       "Start the micro-lessons</button></div>";
@@ -377,7 +413,10 @@ function renderLessons() {
   const diagnosis = Engine.diagnose(data(), data().DIAGNOSTIC, state.answers);
   const path = diagnosis.studyPath;
   const doneCount = path.filter((id) => state.lessonsDone[id]).length;
-  let html = '<div class="panel"><h2>Rebuild: micro-lessons</h2>' +
+  let html = '<div class="panel"><div class="panel-head"><div>' +
+    '<p class="eyebrow">Rebuild &middot; Micro-lessons</p>' +
+    "<h2>Repair in dependency order</h2></div>" +
+    '<span class="tag tag-secure">Earliest gap first</span></div>' +
     '<p class="muted">Earliest gap first. Read, answer the check question in your head, ' +
     "then mark it done. The retest afterwards uses new questions, so memorising answers will not help.</p>" +
     '<div class="progress-line"><span>' + doneCount + " of " + path.length + " lessons done</span></div>" +
@@ -386,14 +425,16 @@ function renderLessons() {
   path.forEach((id, index) => {
     const concept = conceptById(id);
     const done = Boolean(state.lessonsDone[id]);
-    html += '<div class="lesson' + (done ? " lesson-done" : "") + '">' +
-      '<p class="muted small">Step ' + (index + 1) + " · " + esc(concept.area) + "</p>" +
+    html += '<div class="lesson-card' + (done ? " lesson-done" : "") + '">' +
+      '<div class="lesson-step">' + (done ? "&#10003;" : index + 1) + "</div><div>" +
+      '<p class="q-meta">Step ' + (index + 1) + " of " + path.length +
+      ' &middot; <span class="q-concept">' + esc(concept.area) + "</span></p>" +
       "<h3>" + esc(concept.title) + "</h3>" +
       "<p>" + esc(concept.lesson.summary) + "</p><ul>" +
       concept.lesson.points.map((point) => "<li>" + esc(point) + "</li>").join("") +
-      '</ul><p class="check">Check yourself: ' + esc(concept.lesson.check) + "</p>" +
+      '</ul><p class="check"><strong>Check yourself:</strong> ' + esc(concept.lesson.check) + "</p>" +
       '<button type="button" class="btn btn-small" data-lesson="' + id + '">' +
-      (done ? "Done — undo" : "Mark done") + "</button></div>";
+      (done ? "Done — undo" : "Mark done") + "</button></div></div>";
   });
   html += '<div class="row-actions">' +
     '<button class="btn btn-primary" id="to-retest" type="button"' +
@@ -427,20 +468,32 @@ function renderReport() {
     resolved: "Resolved", "still-open": "Still open", regressed: "Regressed",
     "stayed-secure": "Stayed secure", "not-retested": "Not retested"
   };
-  let html = '<div class="panel"><h2>Learning Report</h2>' +
-    '<p class="score-line">Diagnostic ' + comparison.before.correct + "/" + comparison.before.total +
-    " (" + comparison.before.percent + "%) &rarr; retest " + comparison.after.correct + "/" +
-    comparison.after.total + " (" + comparison.after.percent + "%).</p>" +
+  let html = '<div class="panel"><div class="panel-head"><div>' +
+    '<p class="eyebrow">Learning Report</p>' +
+    "<h2>Measured change, concept by concept</h2></div>" +
+    '<span class="tag tag-secure">New questions</span></div>' +
+    '<div class="compare-bars">' +
+    '<div class="compare-row"><span class="lbl">Diagnostic</span>' +
+    '<span class="compare-track"><span class="compare-fill compare-before" style="display:block;width:' +
+    comparison.before.percent + '%"></span></span>' +
+    '<span class="val">' + comparison.before.correct + "/" + comparison.before.total +
+    " (" + comparison.before.percent + "%)</span></div>" +
+    '<div class="compare-row"><span class="lbl">Retest</span>' +
+    '<span class="compare-track"><span class="compare-fill compare-after" style="display:block;width:' +
+    comparison.after.percent + '%"></span></span>' +
+    '<span class="val">' + comparison.after.correct + "/" + comparison.after.total +
+    " (" + comparison.after.percent + "%)</span></div></div>" +
     '<p class="muted">The retest only re-measured concepts that were missed or named as ' +
-    "prerequisite gaps, using different questions. Tutor hints used: " + hintsTotal + ".</p>";
+    "prerequisite gaps, using different questions, so memorised answers cannot fake mastery. " +
+    "Tutor hints used: " + hintsTotal + ".</p>";
 
-  html += "<h3>Concept change</h3><table><thead><tr><th>Concept</th><th>Before</th>" +
+  html += "<h3>Concept change</h3>" + '<div class="table-scroll"><table><thead><tr><th>Concept</th><th>Before</th>' +
     "<th>After</th><th>Change</th></tr></thead><tbody>";
   for (const row of comparison.concepts) {
     html += "<tr><td>" + esc(row.title) + "</td><td>" + statusTag(row.before) + "</td><td>" +
       statusTag(row.after) + "</td><td>" + esc(changeLabels[row.change]) + "</td></tr>";
   }
-  html += "</tbody></table>";
+  html += "</tbody></table></div>";
 
   function tagList(title, ids) {
     if (!ids.length) return "<p><strong>" + title + ":</strong> none.</p>";
@@ -475,11 +528,64 @@ function renderReport() {
   document.getElementById("clear-btn-2").addEventListener("click", clearAll);
 }
 
+const STAGE_LABELS = {
+  idle: "Overview", quiz: "Diagnostic", diagnosis: "Diagnosis",
+  lessons: "Micro-lessons", retest: "Retest", report: "Learning report"
+};
+
+function renderSystemStatus() {
+  const stageEl = document.getElementById("sys-stage");
+  const storageEl = document.getElementById("sys-storage");
+  if (stageEl) stageEl.textContent = STAGE_LABELS[state.stage] || state.stage;
+  if (storageEl) {
+    let bytes = 0;
+    try { bytes = (localStorage.getItem(STORE_KEY) || "").length; } catch (e) { bytes = 0; }
+    storageEl.textContent = bytes === 0 ? "0 B (cleared)"
+      : bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB";
+  }
+}
+
+/* Sample snapshot + KPI strip: computed from the real banks, labelled demo. */
+function renderSnapshot() {
+  const body = document.getElementById("snapshot-body");
+  if (!body) return;
+  const d = data();
+  const diagnosis = Engine.diagnose(d, d.DIAGNOSTIC, d.SAMPLE_ANSWERS);
+  const counts = { secure: 0, shaky: 0, gap: 0 };
+  Object.values(diagnosis.byConcept).forEach((e) => { if (counts[e.status] !== undefined) counts[e.status] += 1; });
+  const total = Math.max(d.CONCEPTS.length, 1);
+  function barRow(label, n, cls) {
+    return '<div class="status-bar-row"><span class="lbl">' + label + "</span>" +
+      '<span class="bar-track"><span class="bar-fill ' + cls + '" style="display:block;width:' +
+      Math.round((n / total) * 100) + '%"></span></span>' +
+      '<span class="num">' + n + "</span></div>";
+  }
+  body.innerHTML =
+    '<div class="snapshot-score"><span class="big">' + diagnosis.scored.correct + "/" +
+    diagnosis.scored.total + '</span><span class="of">correct &middot; ' +
+    esc(TRACKS[state.track].label) + " sample</span></div>" +
+    '<div class="status-bars">' +
+    barRow("Secure", counts.secure, "bar-secure") +
+    barRow("Shaky", counts.shaky, "bar-shaky") +
+    barRow("Gap", counts.gap, "bar-gap") + "</div>" +
+    '<p class="snapshot-sub">Rebuild path</p><div class="chip-row">' +
+    (diagnosis.studyPath.length
+      ? diagnosis.studyPath.slice(0, 5).map((id, i) =>
+          '<span class="tag">' + (i + 1) + ". " + esc(conceptById(id).title) + "</span>").join("")
+      : '<span class="tag tag-secure">No gaps found</span>') +
+    "</div>";
+  const tracks = Object.values(TRACKS).map((t) => t.data);
+  const setKpi = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  setKpi("kpi-concepts", tracks.reduce((n, t) => n + t.CONCEPTS.length, 0));
+  setKpi("kpi-tags", tracks.reduce((n, t) => n + Object.keys(t.MISCONCEPTIONS).length, 0));
+  setKpi("kpi-questions", tracks.reduce((n, t) => n + t.DIAGNOSTIC.length + t.RETEST.length, 0));
+}
+
 function render() {
   document.getElementById("track-imaging").className =
-    "btn" + (state.track === "imaging" ? " btn-primary" : "");
+    "seg-btn" + (state.track === "imaging" ? " seg-active" : "");
   document.getElementById("track-loops").className =
-    "btn" + (state.track === "loops" ? " btn-primary" : "");
+    "seg-btn" + (state.track === "loops" ? " seg-active" : "");
   document.getElementById("track-note").textContent = TRACKS[state.track].note;
   if (state.stage === "quiz") renderQuiz(false);
   else if (state.stage === "diagnosis") renderDiagnosis();
@@ -488,6 +594,8 @@ function render() {
   else if (state.stage === "report") renderReport();
   else renderIdle();
   renderLab();
+  renderSnapshot();
+  renderSystemStatus();
 }
 
 /* ---------- Interactive Lab ---------- */
@@ -502,7 +610,7 @@ function bar(label, value, max, note) {
 function renderLab() {
   if (state.track === "loops") return renderLoopsLab();
   labRoot.innerHTML =
-    '<div class="panel"><h3>Exposure lab</h3>' +
+    '<div class="panel"><div class="panel-head"><div><p class="eyebrow">Exposure lab</p><h2>kVp, mAs, distance, field</h2></div><span class="tag">Relative model</span></div>' +
     '<p class="muted small">A simplified deterministic model. Values are relative, for learning ' +
     "the direction and size of each effect, not for clinical technique.</p>" +
     '<div class="lab-controls">' +
@@ -520,7 +628,7 @@ function renderLab() {
 
 function labSlider(id, label, min, max, value) {
   return '<label class="lab-control">' + esc(label) +
-    ' <span id="lab-' + id + '-value">' + value + "</span>" +
+    ' <span class="lab-val" id="lab-' + id + '-value">' + value + "</span>" +
     '<input type="range" id="lab-' + id + '" min="' + min + '" max="' + max +
     '" value="' + value + '"></label>';
 }
@@ -567,7 +675,7 @@ function updateImagingLab() {
 
 function renderLoopsLab() {
   labRoot.innerHTML =
-    '<div class="panel"><h3>Loop trace lab</h3>' +
+    '<div class="panel"><div class="panel-head"><div><p class="eyebrow">Loop trace lab</p><h2>Bounds, step, accumulator</h2></div><span class="tag">Exact trace</span></div>' +
     '<p class="muted small">The exact trace the diagnostic questions describe. ' +
     "Change the bounds and count the passes yourself before reading the total.</p>" +
     '<div class="lab-controls">' +
@@ -602,9 +710,9 @@ function updateLoopsLab() {
   document.getElementById("lab-output").innerHTML =
     "<p><code>total = 0; for (i = " + start + "; i &lt; " + end + "; i += " + step +
     ") total = total + i;</code></p>" +
-    "<table><thead><tr><th>Pass</th><th>Value</th><th>Condition</th><th>Accumulator</th></tr></thead>" +
+    '<div class="table-scroll"><table><thead><tr><th>Pass</th><th>Value</th><th>Condition</th><th>Accumulator</th></tr></thead>' +
     "<tbody>" + (rows || '<tr><td colspan="4">Condition false at the first test: zero passes.</td></tr>') +
-    "</tbody></table>" +
+    "</tbody></table></div>" +
     "<p><strong>" + passes + " passes, final total " + total + ".</strong> " +
     "Now predict what changes if the condition were i &lt;= " + end + ".</p>";
 }
@@ -617,6 +725,9 @@ document.getElementById("start-btn").addEventListener("click", () => {
   document.getElementById("app").scrollIntoView({ behavior: "smooth" });
 });
 document.getElementById("sample-btn").addEventListener("click", loadSample);
+document.querySelectorAll(".clear-data-btn").forEach((btn) => {
+  btn.addEventListener("click", clearAll);
+});
 document.getElementById("track-imaging").addEventListener("click", () => {
   if (state.track !== "imaging") { state = Object.assign(defaultState(), { history: state.history }); state.track = "imaging"; saveState(); render(); }
 });

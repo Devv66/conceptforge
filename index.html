@@ -3,118 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ConceptForge — Understand. Diagnose. Rebuild.</title>
-<meta name="description" content="Find whether a wrong answer is a concept error or a missing prerequisite, fix it with a targeted micro-lesson, and measure the change.">
+<title>ConceptForge — Knowledge-Graph Diagnostic</title>
+<meta name="description" content="Find whether a wrong answer is a concept error or a missing prerequisite, fix it with a targeted micro-lesson, and measure the change. Local-only, deterministic, no account.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap header-inner">
-    <div>
-      <p class="brand">ConceptForge</p>
-      <p class="brand-sub">Understand. Diagnose. Rebuild.</p>
+<div class="shell">
+
+  <aside class="rail">
+    <div class="brand-block">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <line x1="9" y1="9" x2="20" y2="20" /><line x1="31" y1="9" x2="20" y2="20" />
+        <line x1="20" y1="20" x2="9" y2="31" /><line x1="20" y1="20" x2="31" y2="31" />
+        <circle cx="9" cy="9" r="4" class="node-secure" /><circle cx="31" cy="9" r="4" class="node-shaky" />
+        <circle cx="20" cy="20" r="4.5" class="node-core" />
+        <circle cx="9" cy="31" r="4" class="node-gap" /><circle cx="31" cy="31" r="4" class="node-secure" />
+      </svg>
+      <div>
+        <p class="brand">ConceptForge</p>
+        <p class="brand-sub">Understand. Diagnose. Rebuild.</p>
+      </div>
     </div>
-    <nav class="header-nav" aria-label="Sections">
-      <a href="#workflow">How it works</a>
-      <a href="#app">Diagnostic</a>
-      <a href="#lab">Interactive lab</a>
-      <a href="#method">Method</a>
+
+    <nav class="rail-nav" aria-label="Sections">
+      <a href="#overview"><span class="nav-num">01</span>Overview</a>
+      <a href="#workflow"><span class="nav-num">02</span>How it works</a>
+      <a href="#app"><span class="nav-num">03</span>Diagnostic workspace</a>
+      <a href="#lab"><span class="nav-num">04</span>Interactive lab</a>
+      <a href="#trust"><span class="nav-num">05</span>Privacy and method</a>
     </nav>
-  </div>
-</header>
 
-<main class="wrap">
-  <section class="intro">
-    <h1>A wrong answer has a cause. Find it before you revise.</h1>
-    <p class="lede">
-      Students often cannot tell whether they missed a question because the concept itself
-      is unclear, or because an earlier prerequisite was never secure. ConceptForge separates
-      the two. Every wrong option in the diagnostic is tagged with the misconception it
-      reveals and the prerequisite it points back to, so the result is a study path in
-      dependency order, not just a score.
-    </p>
-    <div class="intro-actions">
-      <button id="start-btn" class="btn btn-primary" type="button">Start the diagnostic</button>
-      <button id="sample-btn" class="btn" type="button">Load a sample student</button>
+    <div class="system-card" aria-label="System status">
+      <p class="system-title"><span class="pulse-dot" aria-hidden="true"></span>System status</p>
+      <dl class="system-rows">
+        <div><dt>Location</dt><dd>This browser only</dd></div>
+        <div><dt>Account</dt><dd>None required</dd></div>
+        <div><dt>Engine</dt><dd>Deterministic rules</dd></div>
+        <div><dt>Stage</dt><dd id="sys-stage">Overview</dd></div>
+        <div><dt>Stored</dt><dd id="sys-storage">0 B</dd></div>
+      </dl>
+      <button class="btn btn-danger-ghost btn-small clear-data-btn" type="button">Clear all my data</button>
+      <p class="system-note">Clearing removes answers, lessons and history from local storage on this device.</p>
     </div>
-    <p class="privacy-note">
-      Privacy: answers are stored only in this browser (local storage). Nothing is sent to a
-      server, and you can clear everything at any time.
-    </p>
-  </section>
 
-  <section id="workflow" class="workflow" aria-label="How it works">
-    <ol class="steps">
-      <li><strong>Diagnose.</strong> A short set of tagged questions in the subject you choose.</li>
-      <li><strong>Locate the cause.</strong> Misconceptions are named, and gaps are highlighted on the prerequisite map.</li>
-      <li><strong>Repair in order.</strong> Short micro-lessons follow the dependency path, earliest gap first.</li>
-      <li><strong>Retest and measure.</strong> Parallel questions re-measure the same concepts, before and after.</li>
-    </ol>
-  </section>
+    <p class="rail-foot">ConstructEd 2026<br>Educational use only</p>
+  </aside>
 
-  <section class="track-picker" aria-label="Choose a subject">
-    <p class="track-label">Subject</p>
-    <div class="row-actions" role="group" aria-label="Subject tracks">
-      <button id="track-imaging" class="btn btn-primary" type="button">Medical imaging</button>
-      <button id="track-loops" class="btn" type="button">Programming loops</button>
-    </div>
-    <p class="muted small" id="track-note">Allied health example: 12 questions across physics, image formation, technique, safety and anatomy.</p>
-  </section>
-
-  <section id="app" class="app" aria-live="polite">
-    <div id="app-root"></div>
-  </section>
-
-  <section id="lab" class="method">
-    <h2>Interactive lab</h2>
-    <p class="muted">Change one variable at a time and watch the deterministic model respond. The lab uses the same rules the diagnostic tests, so what you see here is what the questions mean.</p>
-    <div id="lab-root"></div>
-  </section>
-
-  <section id="method" class="method">
-    <h2>Method, in plain terms</h2>
-    <div class="method-grid">
-      <div>
-        <h3>Deterministic, not guessed</h3>
-        <p>
-          Scoring and diagnosis are fixed rules over tagged options. The same answers always
-          produce the same report, and every claim traces back to a specific option the
-          student chose. No language model grades the student.
-        </p>
+  <main class="main">
+    <header class="topbar">
+      <p class="crumb">ConceptForge <span aria-hidden="true">/</span> <strong>Diagnostic console</strong></p>
+      <div class="track-switch" role="group" aria-label="Subject tracks">
+        <button id="track-imaging" class="seg-btn seg-active" type="button">Medical imaging</button>
+        <button id="track-loops" class="seg-btn" type="button">Programming loops</button>
       </div>
-      <div>
-        <h3>Prerequisite graph</h3>
-        <p>
-          Concepts form a dependency graph: attenuation depends on atomic structure and
-          radiation basics, projections depend on anatomy planes and geometry, and so on.
-          When errors point at an earlier concept, that concept enters the study path first.
-        </p>
-      </div>
-      <div>
-        <h3>Measured change</h3>
-        <p>
-          The retest uses different questions for the same concepts. Progress is reported per
-          concept and per misconception: resolved, persistent, or new. A single percentage
-          is never the whole story.
-        </p>
-      </div>
-      <div>
-        <h3>Honest limits</h3>
-        <p>
-          A short diagnostic cannot certify competence. One question per concept can misjudge
-          a student who guessed or slipped. The tool is a revision guide for students and a
-          misconception summary for teachers, not an exam and not clinical advice.
-        </p>
-      </div>
-    </div>
-  </section>
-</main>
+    </header>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p>ConceptForge. Built for ConstructEd 2026. Educational use only.</p>
-  </div>
-</footer>
+    <section id="overview" class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Education diagnostic &middot; Knowledge graph</p>
+        <h1>A wrong answer has a cause.<br>Find it before you revise.</h1>
+        <p class="lede">
+          Students often cannot tell whether they missed a question because the concept itself
+          is unclear, or because an earlier prerequisite was never secure. ConceptForge separates
+          the two. Every wrong option is tagged with the misconception it reveals and the
+          prerequisite it points back to, so the result is a study path in dependency order,
+          not just a score.
+        </p>
+        <div class="intro-actions">
+          <button id="start-btn" class="btn btn-primary" type="button">Start the diagnostic</button>
+          <button id="sample-btn" class="btn" type="button">Load a sample student</button>
+        </div>
+        <p class="track-note" id="track-note">Allied health example: 12 questions across physics, image formation, technique, safety and anatomy.</p>
+      </div>
+
+      <div class="snapshot" aria-label="Sample student diagnosis snapshot">
+        <div class="snapshot-head">
+          <p class="snapshot-title">Sample diagnosis</p>
+          <span class="tag tag-sample">Demo data</span>
+        </div>
+        <div id="snapshot-body"></div>
+        <p class="snapshot-foot">Computed live by the same engine from a labelled sample student. Your own answers never leave this browser.</p>
+      </div>
+    </section>
+
+    <section class="kpi-strip" aria-label="Content and system facts">
+      <div class="kpi"><p class="kpi-value" id="kpi-concepts">18</p><p class="kpi-label">Concepts mapped<br>across two subjects</p></div>
+      <div class="kpi"><p class="kpi-value" id="kpi-tags">20</p><p class="kpi-label">Misconception tags<br>on wrong options</p></div>
+      <div class="kpi"><p class="kpi-value" id="kpi-questions">36</p><p class="kpi-label">Diagnostic + retest<br>questions</p></div>
+      <div class="kpi"><p class="kpi-value">0</p><p class="kpi-label">Servers, accounts<br>or tracking</p></div>
+    </section>
+
+    <section id="workflow" class="section" aria-label="How it works">
+      <div class="section-head">
+        <p class="eyebrow">Workflow</p>
+        <h2>From wrong answer to measured repair</h2>
+      </div>
+      <ol class="pipeline">
+        <li><span class="step-num">1</span><strong>Diagnose</strong><p>A short set of tagged questions in the subject you choose. Hints question you; they never hand over the answer.</p></li>
+        <li><span class="step-num">2</span><strong>Locate the cause</strong><p>Misconceptions are named, and gaps light up on the prerequisite knowledge graph.</p></li>
+        <li><span class="step-num">3</span><strong>Repair in order</strong><p>Short micro-lessons follow the dependency path, earliest gap first.</p></li>
+        <li><span class="step-num">4</span><strong>Retest and measure</strong><p>Parallel questions re-measure the same concepts, before and after, per misconception.</p></li>
+      </ol>
+    </section>
+
+    <section id="app" class="section workspace" aria-live="polite">
+      <div id="app-root"></div>
+    </section>
+
+    <section id="lab" class="section">
+      <div class="section-head">
+        <p class="eyebrow">Interactive lab</p>
+        <h2>Change one variable. Watch the model respond.</h2>
+        <p class="muted section-lede">The lab uses the same deterministic rules the diagnostic tests, so what you see here is what the questions mean.</p>
+      </div>
+      <div id="lab-root"></div>
+    </section>
+
+    <section id="trust" class="section">
+      <div class="section-head">
+        <p class="eyebrow">Privacy, security, method</p>
+        <h2>Built so a school can trust it</h2>
+      </div>
+      <div class="trust-grid">
+        <article class="trust-card">
+          <p class="trust-kicker">Local-only data</p>
+          <h3>Nothing leaves this browser</h3>
+          <p>There is no server, no account and no analytics. Answers, lessons and history live in this browser's local storage, and one button removes all of it.</p>
+          <button class="btn btn-danger-ghost btn-small clear-data-btn" type="button">Clear all my data</button>
+        </article>
+        <article class="trust-card">
+          <p class="trust-kicker">Deterministic engine</p>
+          <h3>Rules, not guesses</h3>
+          <p>Scoring and diagnosis are fixed rules over tagged options. The same answers always produce the same report, and every claim traces back to a specific option the student chose. No language model grades the student.</p>
+        </article>
+        <article class="trust-card">
+          <p class="trust-kicker">Honest evaluation</p>
+          <h3>Synthetic checks, labelled as such</h3>
+          <p>The engine was consistency-checked on 800 simulated student profiles. Recovery of injected misconceptions was 100% by construction of that test. That is not evidence about real students, and the report never presents it as such.</p>
+        </article>
+        <article class="trust-card">
+          <p class="trust-kicker">Stated limits</p>
+          <h3>A revision guide, not an exam</h3>
+          <p>One question per concept can misjudge a student who guessed or slipped. ConceptForge guides revision and summarises misconceptions for teachers. It does not certify competence and is not clinical advice.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>ConceptForge — misconception diagnostic with prerequisite mapping.</p>
+      <p class="muted">Built for ConstructEd 2026. Educational use only. Data stays on this device.</p>
+    </footer>
+  </main>
+</div>
 
 <script src="src/data.js"></script>
 <script src="src/engine.js"></script>

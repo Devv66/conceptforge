@@ -15,7 +15,7 @@ Live demo: https://devv66.github.io/conceptforge/
 
 Repository: https://github.com/Devv66/conceptforge
 
-Demo video: https://youtu.be/mz-2-vY2OO8
+Demo video: new real-screen recording pending upload (old slide video deleted 24 Dec 2026)
 
 ## The problem
 
@@ -83,7 +83,7 @@ does not prove.
 
 ```text
 index.html          page shell
-styles.css          plain professional styling
+styles.css          diagnostic-console dashboard styling (original design, system fonts, no network requests)
 app.js              UI: tracks, quiz, diagnosis, lessons, lab, report
 src/data.js         medical imaging concepts, misconceptions, question banks
 src/loops.js        programming loops track, same shape

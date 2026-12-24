@@ -118,7 +118,7 @@ expensive part is authoring good tagged content; the engine is the easy half.
 
 - Live demo: https://devv66.github.io/conceptforge/
 - Code: https://github.com/Devv66/conceptforge
-- Video: https://youtu.be/mz-2-vY2OO8
+- Video: NEW_REAL_VIDEO_URL_PENDING (old slide video deleted 24 Dec 2026)
 - Devpost: https://devpost.com/software/conceptforge-6rvqkj
 
 ## AI disclosure
