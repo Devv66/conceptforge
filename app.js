@@ -736,7 +736,7 @@ function initReveal() {
     entries.forEach((entry) => {
       if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
     });
-  }, { threshold: 0.08 });
+  }, { threshold: 0 });
   targets.forEach((t) => { t.classList.add("reveal"); io.observe(t); });
 }
 
