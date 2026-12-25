@@ -132,15 +132,15 @@ function graphSvg(diagnosis) {
       pos[c.id] = { x: padX + Number(col) * colW, y: padY + i * rowH };
     });
   });
-  const fill = { secure: "#17301f", shaky: "#33270f", gap: "#371d16", "not-measured": "#1a2620" };
-  const stroke = { secure: "#4cc38a", shaky: "#d9a441", gap: "#e0785f", "not-measured": "#54655b" };
+  const fill = { secure: "#e7f3ec", shaky: "#f7eed6", gap: "#f9e9e3", "not-measured": "#f0efeb" };
+  const stroke = { secure: "#1e7f4f", shaky: "#b07d10", gap: "#b44a2e", "not-measured": "#8a8f9a" };
   let edges = "";
   let nodes = "";
   for (const c of concepts) {
     for (const p of c.prereqs) {
       const a = pos[p], b = pos[c.id];
       edges += '<line x1="' + (a.x + 168) + '" y1="' + (a.y + 22) + '" x2="' + (b.x - 3) +
-        '" y2="' + (b.y + 22) + '" stroke="#3d5547" stroke-width="1.6" marker-end="url(#cf-arrow)"/>';
+        '" y2="' + (b.y + 22) + '" stroke="#c9c6bb" stroke-width="1.6" marker-end="url(#cf-arrow)"/>';
     }
   }
   for (const c of concepts) {
@@ -150,21 +150,21 @@ function graphSvg(diagnosis) {
     nodes += '<g><rect x="' + p.x + '" y="' + p.y + '" width="168" height="44" rx="10" fill="' +
       fill[entry.status] + '" stroke="' + stroke[entry.status] + '" stroke-width="1.3"/>' +
       '<circle cx="' + (p.x + 15) + '" cy="' + (p.y + 16) + '" r="4" fill="' + stroke[entry.status] + '"/>' +
-      '<text x="' + (p.x + 26) + '" y="' + (p.y + 20) + '" font-size="12.5" font-weight="600" fill="#e9f1ec"' +
+      '<text x="' + (p.x + 26) + '" y="' + (p.y + 20) + '" font-size="12.5" font-weight="600" fill="#16181d"' +
       (c.title.length > 19 ? ' textLength="134" lengthAdjust="spacingAndGlyphs"' : "") + ">" +
       esc(c.title) + "</text>" +
-      '<text x="' + (p.x + 26) + '" y="' + (p.y + 37) + '" font-size="11" fill="#93a89b">' +
+      '<text x="' + (p.x + 26) + '" y="' + (p.y + 37) + '" font-size="11" fill="#6e7482">' +
       esc(entry.status + flag) + "</text></g>";
   }
   return '<div class="map-scroll"><svg width="' + width + '" height="' + height +
     '" role="img" aria-label="Prerequisite knowledge graph">' +
     '<defs><marker id="cf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-    '<path d="M 0 0 L 10 5 L 0 10 z" fill="#3d5547"/></marker></defs>' +
+    '<path d="M 0 0 L 10 5 L 0 10 z" fill="#c9c6bb"/></marker></defs>' +
     edges + nodes + "</svg></div>" +
     '<div class="map-legend">' +
-    '<span><span class="legend-dot" style="background:#4cc38a"></span>Secure</span>' +
-    '<span><span class="legend-dot" style="background:#d9a441"></span>Shaky</span>' +
-    '<span><span class="legend-dot" style="background:#e0785f"></span>Gap</span>' +
+    '<span><span class="legend-dot" style="background:#1e7f4f"></span>Secure</span>' +
+    '<span><span class="legend-dot" style="background:#b07d10"></span>Shaky</span>' +
+    '<span><span class="legend-dot" style="background:#b44a2e"></span>Gap</span>' +
     '<span>Arrows point from prerequisite to the concept that needs it.</span></div>';
 }
 
