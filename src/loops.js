@@ -107,6 +107,43 @@ const LOOP_DIAGNOSTIC = [
     lw("4", "nested-adds", "loop-structure", "The inner loop restarts for every outer pass."),
     lw("64", "nested-adds", "iteration-count", "That would be exponentiation, which is not happening here.")
   ])
+  ,lq("ld7", "variables", "a is 2 and b is 3. After a = b, then b = 9, what is a?", [
+    lw("9, because a and b are now the same box", "assignment-as-equality", null, "Assignment copies a value; a and b stay separate boxes."),
+    lr("3", "a received the value 3; later changing b does not change a."),
+    lw("2, assignment never changes a", "assignment-as-equality", null, "Assignment replaces the stored value."),
+    lw("5", "assignment-as-equality", null, "No addition happens in a = b.")
+  ]),
+  lq("ld8", "conditionals", "score is 50. The condition score >= 50 is:", [
+    lw("False, 50 is not greater than 50", "off-by-one", "variables", ">= includes the boundary value."),
+    lr("True", "Greater-than-or-equal holds at equality."),
+    lw("True only if score later increases", "condition-checked-late", "loop-structure", "Conditions test current values when reached."),
+    lw("An assignment that sets score to 50", "assignment-as-equality", "variables", ">= compares; it does not assign.")
+  ]),
+  lq("ld9", "loop-structure", "In a for loop, the update step runs:", [
+    lw("Once, before the first test", "condition-checked-late", "conditionals", "Initialisation runs first; update runs after each pass."),
+    lr("After each pass of the body, before the next test", "Test, body, update, test again."),
+    lw("Only when the condition becomes false", "update-forgotten", "variables", "The update is what eventually makes the condition false."),
+    lw("Never, the condition updates itself", "update-forgotten", "variables", "Variables change only when code changes them.")
+  ]),
+  lq("ld10", "iteration-count", "for (i = 0; i < 10; i += 2) runs its body how many times?", [
+    lw("10 times", "off-by-one", "conditionals", "Step 2 halves the count: 0, 2, 4, 6, 8."),
+    lr("5 times", "i takes 0, 2, 4, 6, 8 and stops at 10."),
+    lw("6 times", "off-by-one", "conditionals", "That would need i <= 10 to include 10."),
+    lw("2 times", "off-by-one", null, "The step size is 2; the count is not 2.")
+  ]),
+  lq("ld11", "accumulator", "To multiply numbers in a loop, the accumulator should start at:", [
+    lw("0, like every accumulator", "accumulator-reset", "variables", "Starting a product at 0 makes the whole product 0."),
+    lr("1", "One is the identity for multiplication, as zero is for addition."),
+    lw("The last number in the list", "accumulator-reset", "loop-structure", "Initialise before the loop with the identity value."),
+    lw("It does not matter, the loop fixes it", "accumulator-reset", "variables", "The starting value is part of every update.")
+  ]),
+  lq("ld12", "nested-loops", "An outer loop runs 5 times; the inner loop runs 0 times on the first outer pass and 2 times on each later pass. Inner executions total:", [
+    lw("10", "nested-adds", "iteration-count", "The first pass contributes 0, not 2."),
+    lr("8", "0 plus 2+2+2+2 equals 8."),
+    lw("7", "nested-adds", "iteration-count", "Nested counts are summed per pass here, not added as 5+2."),
+    lw("2", "nested-adds", "loop-structure", "The inner loop restarts for every outer pass.")
+  ])
+
 ];
 
 const LOOP_RETEST = [
@@ -146,9 +183,46 @@ const LOOP_RETEST = [
     lw("4 times", "nested-adds", "loop-structure", "The inner loop repeats for every row."),
     lw("256 times", "nested-adds", "iteration-count", "That squares the result a second time.")
   ])
+  ,lq("lr7", "variables", "x is 7. After y = x and then x = x + 1, y is:", [
+    lw("8, y follows x", "assignment-as-equality", null, "y copied the value 7; it does not track x."),
+    lr("7", "Copying a value does not link the two boxes."),
+    lw("1", "assignment-as-equality", null, "x + 1 is stored in x, not in y."),
+    lw("An error, x cannot change after being copied", "assignment-as-equality", null, "Variables can be reassigned freely.")
+  ]),
+  lq("lr8", "conditionals", "n is 0. Which condition is false?", [
+    lw("n == 0", "assignment-as-equality", "variables", "== compares, and 0 equals 0, so this is true."),
+    lr("n > 0", "Zero is not greater than zero."),
+    lw("n <= 0", "off-by-one", null, "<= includes equality, so this is true."),
+    lw("n < 1", "off-by-one", "variables", "0 is less than 1, so this is true.")
+  ]),
+  lq("lr9", "loop-structure", "A while loop body runs 3 times. The condition was tested:", [
+    lw("3 times, once per pass", "condition-checked-late", "conditionals", "There is also the final failing test."),
+    lr("4 times, including the final test that stopped it", "Test before each pass, plus the test that ends the loop."),
+    lw("Once, at the start", "condition-checked-late", "conditionals", "The condition is re-tested before every pass."),
+    lw("Only after the body finishes all passes", "condition-checked-late", null, "That describes no standard loop.")
+  ]),
+  lq("lr10", "iteration-count", "for (i = 10; i > 0; i--) runs its body how many times?", [
+    lw("9 times", "off-by-one", "conditionals", "Count 10 down to 1 inclusive."),
+    lr("10 times", "i takes 10, 9, ..., 1 and stops at 0."),
+    lw("11 times", "off-by-one", "conditionals", "That would need i >= 0 to include 0."),
+    lw("0 times, loops only count up", "condition-checked-late", "loop-structure", "Counting down is normal with a > condition.")
+  ]),
+  lq("lr11", "accumulator", "A loop adds each item to total, but total is declared inside the loop. The result after the loop is:", [
+    lw("The correct sum", "accumulator-reset", "variables", "A fresh total each pass cannot accumulate."),
+    lr("Unavailable or wrong; each pass started a new total", "The accumulator must live outside and before the loop."),
+    lw("Double the correct sum", "accumulator-reset", "loop-structure", "Resetting loses values; it does not double them."),
+    lw("The product of the items", "accumulator-reset", null, "The update is addition; the bug is placement, not operation.")
+  ]),
+  lq("lr12", "nested-loops", "Printing pairs for 3 rows and 5 columns with nested loops executes the inner body:", [
+    lw("8 times", "nested-adds", "iteration-count", "Rows times columns, not rows plus columns."),
+    lr("15 times", "3 outer passes, 5 inner executions each."),
+    lw("5 times", "nested-adds", "loop-structure", "The inner loop restarts for every row."),
+    lw("125 times", "nested-adds", "iteration-count", "That cubes 5; nothing here cubes anything.")
+  ])
+
 ];
 
-const LOOP_SAMPLE = { ld1: 0, ld2: 0, ld3: 0, ld4: 2, ld5: 0, ld6: 0 };
+const LOOP_SAMPLE = { ld1: 0, ld2: 0, ld3: 0, ld4: 2, ld5: 0, ld6: 0, ld7: 1, ld8: 1, ld9: 1, ld10: 0, ld11: 1, ld12: 1 };
 
 const loopsApi = {
   CONCEPTS: LOOP_CONCEPTS,

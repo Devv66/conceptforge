@@ -355,6 +355,103 @@ const DIAGNOSTIC = [
       wrong("Is thicker than blood in the vessel", "z-irrelevant", null, "The vessel diameter is unchanged. Composition changes."),
       wrong("Blocks the detector electronically", "processing-fixes-all", "digital-image", "The effect is physical absorption in the patient, not electronics.")
     ])
+  ,q("d13", "atomic-structure",
+    "A neutral atom of an element has 20 protons. How many electrons does it have, and what decides that it is that element?",
+    [
+      right("20 electrons; the proton count (atomic number) decides the element", "Neutral means protons equal electrons; Z identifies the element."),
+      wrong("20 electrons; the electron count decides the element", "z-irrelevant", null, "Electrons decide chemistry and ionisation, not elemental identity."),
+      wrong("10 electrons; protons pair up with neutrons", "z-irrelevant", null, "Neutrality balances protons against electrons, not neutrons."),
+      wrong("It cannot be known from the proton count", "z-irrelevant", "radiation-basics", "Atomic number is exactly the proton count.")
+    ]),
+  q("d14", "radiation-basics",
+    "Ionisation of an atom by an X-ray photon means the photon:",
+    [
+      wrong("Makes the atom radioactive permanently", "z-irrelevant", "atomic-structure", "Ionisation ejects an electron; it does not make the atom a radiation source."),
+      right("Ejects an electron, leaving the atom electrically charged", "That charged atom is an ion; this event makes both image and risk."),
+      wrong("Speeds the atom up so it glows", "quantity-quality-swap", null, "Photons transfer energy, they do not simply speed whole atoms up."),
+      wrong("Splits the nucleus into two elements", "z-irrelevant", "atomic-structure", "Diagnostic X-rays do not split nuclei.")
+    ]),
+  q("d15", "attenuation",
+    "Which ordering of attenuation, least to most, is correct for equal thickness?",
+    [
+      wrong("Bone, muscle, air", "z-irrelevant", "atomic-structure", "That is the reverse of the real ordering."),
+      wrong("Muscle, air, bone", "density-equals-contrast", null, "Air attenuates least of the three, not muscle."),
+      right("Air, muscle, bone", "Density and atomic number rise in that order, so attenuation rises."),
+      wrong("All three attenuate equally at diagnostic energies", "z-irrelevant", "atomic-structure", "If they did, there would be no subject contrast at all.")
+    ]),
+  q("d16", "exposure-factors",
+    "mAs is doubled while kVp and distance stay the same. What happens?",
+    [
+      wrong("Photon energy doubles, so penetration doubles", "quantity-quality-swap", "radiation-basics", "Energy is set by kVp, not mAs."),
+      wrong("Brightness doubles but patient dose is unchanged", "more-is-always-better", "radiation-protection", "Dose rises in direct proportion to mAs."),
+      right("Photon quantity, image brightness and patient dose roughly double", "mAs is directly proportional to quantity produced."),
+      wrong("Contrast doubles because there are more photons", "density-equals-contrast", "attenuation", "More photons change brightness and noise, not subject contrast.")
+    ]),
+  q("d17", "inverse-square",
+    "A staff member moves from 2 metres to 1 metre from the source. Their dose rate becomes:",
+    [
+      wrong("Double", "linear-distance", "radiation-basics", "Halving distance is squared, not linear."),
+      right("Four times greater", "Intensity follows 1/distance squared: (2/1) squared is 4."),
+      wrong("Half", "linear-distance", null, "Closer means more intensity, never less."),
+      wrong("Eight times greater", "linear-distance", "radiation-basics", "That would be a cube law; this is a square law.")
+    ]),
+  q("d18", "scatter-control",
+    "Which patient and field combination produces the most scatter?",
+    [
+      wrong("A thin wrist with a small collimated field", "scatter-helps", "attenuation", "Little tissue and a small field mean little scatter."),
+      right("A thick abdomen with a wide-open field", "More tissue volume irradiated means more Compton scatter."),
+      wrong("Any examination using a grid, because grids create scatter", "grid-magic", "attenuation", "Grids absorb scatter; they do not create it."),
+      wrong("A high mAs examination of a finger", "more-is-always-better", "exposure-factors", "Scatter depends mainly on irradiated volume and kVp, not mAs alone.")
+    ]),
+  q("d19", "image-geometry",
+    "Source-to-image distance is increased while the object stays against the detector. Magnification will:",
+    [
+      wrong("Increase, because the beam spreads more", "magnification-reversed", "inverse-square", "A longer source distance makes rays more parallel, reducing magnification."),
+      right("Decrease, though more mAs is needed for the same exposure", "Geometry improves; inverse-square intensity falls."),
+      wrong("Stay identical; only brightness can change", "magnification-reversed", null, "Magnification is SID divided by source-to-object distance, so it changes."),
+      wrong("Decrease only if kVp is also raised", "quantity-quality-swap", "exposure-factors", "Magnification is geometry, not beam quality.")
+    ]),
+  q("d20", "sharpness",
+    "Why is the large focal spot ever selected if the small one is sharper?",
+    [
+      wrong("The large focal spot reduces patient dose", "more-is-always-better", "radiation-protection", "Focal spot size is not a dose-saving control."),
+      wrong("The large focal spot improves contrast resolution", "pixel-grey-swap", "digital-image", "Grey levels are bit depth and subject contrast, not focal spot."),
+      right("It tolerates higher tube output for thick parts and short exposures", "Heat loading limits the small focal spot."),
+      wrong("It removes penumbra completely", "focal-spot-reversed", "image-geometry", "A larger focal spot widens penumbra.")
+    ]),
+  q("d21", "radiation-protection",
+    "Tight collimation is good protection mainly because it:",
+    [
+      right("Irradiates less tissue, cutting patient dose and scatter together", "Smaller field, less volume, less dose and less fog."),
+      wrong("Blocks the primary beam before it reaches the patient", "shielding-only", "scatter-control", "Collimation limits the field; the imaged area still receives the beam."),
+      wrong("Replaces the need for justification", "shielding-only", null, "Every exposure still needs justification."),
+      wrong("Makes repeat exposures harmless", "more-is-always-better", null, "A repeat still roughly doubles dose.")
+    ]),
+  q("d22", "anatomy-planes",
+    "In the anatomical position, the thumb side of the hand is described as:",
+    [
+      wrong("Medial", "plane-swap", null, "The thumb is on the outer, lateral side in anatomical position."),
+      right("Lateral", "Palms forward puts the thumb away from the midline."),
+      wrong("Posterior", "plane-swap", null, "Posterior means towards the back."),
+      wrong("Distal to the fingers", "plane-swap", null, "Fingers are distal to the wrist; the thumb side is a lateral description.")
+    ]),
+  q("d23", "projections",
+    "Rotation on a PA chest radiograph is judged mainly by:",
+    [
+      wrong("How bright the lungs look", "density-equals-contrast", "exposure-factors", "Brightness says nothing about rotation."),
+      wrong("The size of the heart shadow alone", "magnification-reversed", "image-geometry", "Heart size reflects magnification and pathology, not rotation symmetry."),
+      right("Symmetry of paired structures such as the clavicle heads relative to the spine", "Paired landmarks should mirror each other when unrotated."),
+      wrong("Whether the image was windowed correctly", "processing-fixes-all", "digital-image", "Display settings cannot create or hide rotation symmetry.")
+    ]),
+  q("d24", "digital-image",
+    "A detector is replaced with one having smaller pixels over the same area. The main gain is:",
+    [
+      wrong("More grey levels per pixel", "pixel-grey-swap", null, "Grey levels come from bit depth."),
+      right("Better spatial resolution, finer detail can be recorded", "Smaller sampling elements record finer structure."),
+      wrong("Lower patient dose automatically", "shielding-only", "radiation-protection", "Dose is set by technique and justification, not pixel size alone."),
+      wrong("Less scatter reaching the detector", "scatter-helps", "scatter-control", "Scatter is controlled by collimation and grids.")
+    ])
+
 ];
 
 const RETEST = [
@@ -454,12 +551,113 @@ const RETEST = [
       wrong("Magnetic properties that deflect X-rays", "z-irrelevant", "radiation-basics", "Photons are uncharged and are not deflected by magnets here."),
       wrong("A cooling effect on the beam", "quantity-quality-swap", null, "Absorption, not cooling, is the mechanism.")
     ])
+  ,q("r13", "atomic-structure",
+    "Two materials have similar thickness, but one contains iodine (Z = 53) and the other is soft tissue (effective Z about 7). The iodine region appears whiter because:",
+    [
+      wrong("Iodine emits light when the beam hits it", "z-irrelevant", "radiation-basics", "It absorbs strongly; it does not emit the image."),
+      right("Photoelectric absorption rises sharply with atomic number", "High Z is the reason bone, iodine and lead stand out."),
+      wrong("Soft tissue is alive, so the beam passes through it", "z-irrelevant", null, "Composition decides attenuation, not whether tissue is alive."),
+      wrong("The detector is programmed to paint iodine white", "processing-fixes-all", "digital-image", "The brightness difference is created by absorption in the patient.")
+    ]),
+  q("r14", "radiation-basics",
+    "Beam quality is increased while beam quantity is kept the same. That means:",
+    [
+      wrong("More photons of the same energy", "quantity-quality-swap", "atomic-structure", "That is a quantity increase."),
+      wrong("Photons travelling faster than before", "quantity-quality-swap", null, "Photons always travel at light speed; energy changes."),
+      right("The same number of photons, but each more penetrating", "Quality is penetrating power, set mainly by kVp."),
+      wrong("A larger focal spot", "focal-spot-reversed", "sharpness", "Focal spot affects sharpness, not beam quality.")
+    ]),
+  q("r15", "attenuation",
+    "A gas-filled bowel loop looks black on an abdominal radiograph because gas:",
+    [
+      right("Attenuates very little, so most photons reach the detector", "Low density and low Z mean minimal attenuation."),
+      wrong("Absorbs the whole beam and the detector shows black for no signal", "density-equals-contrast", null, "Black here means high detector exposure, the opposite."),
+      wrong("Emits its own radiation that fogs the image", "z-irrelevant", "radiation-basics", "Gas does not emit radiation in this examination."),
+      wrong("Is windowed black by post-processing regardless of data", "processing-fixes-all", "digital-image", "Windowing displays captured differences; it does not invent them.")
+    ]),
+  q("r16", "exposure-factors",
+    "An image is too dark and noisy-free, with correct contrast. The dose-saving correction is to:",
+    [
+      wrong("Raise kVp further", "quantity-quality-swap", "radiation-basics", "That changes penetration and contrast, which are already right."),
+      right("Reduce mAs", "Brightness and dose fall in proportion to mAs."),
+      wrong("Open the collimators wider", "scatter-helps", "scatter-control", "That adds scatter and irradiated volume."),
+      wrong("Remove the grid and keep mAs the same", "grid-magic", "scatter-control", "Removing the grid admits scatter fog; it is not the brightness fix.")
+    ]),
+  q("r17", "inverse-square",
+    "Exposure at 100 cm is 4 units. At 200 cm, with the same technique, it is about:",
+    [
+      wrong("2 units", "linear-distance", "radiation-basics", "Doubling distance quarters intensity."),
+      wrong("4 units, distance is compensated by the detector", "processing-fixes-all", "digital-image", "Processing rescales display; captured signal still fell."),
+      right("1 unit", "4 divided by 2 squared equals 1."),
+      wrong("8 units", "linear-distance", null, "Greater distance never increases intensity.")
+    ]),
+  q("r18", "scatter-control",
+    "The first and cheapest step to reduce scatter fog on a large-part examination is to:",
+    [
+      wrong("Increase mAs until fog is outshone", "more-is-always-better", "exposure-factors", "More photons produce more scatter as well."),
+      right("Collimate to the area of interest, then use a grid correctly aligned", "Collimation cuts scatter at source; the grid absorbs what remains."),
+      wrong("Raise kVp to maximum", "density-equals-contrast", "attenuation", "Higher kVp increases scatter and lowers subject contrast."),
+      wrong("Window the image to hide the fog", "processing-fixes-all", "digital-image", "Fog has already destroyed contrast information at capture.")
+    ]),
+  q("r19", "image-geometry",
+    "A structure 10 cm from the detector with SID 100 cm is magnified by about:",
+    [
+      wrong("Exactly 1.0, magnification only happens in fluoroscopy", "magnification-reversed", null, "Any object-to-detector distance magnifies."),
+      right("100/90, about 1.11 times", "Magnification equals SID divided by source-to-object distance."),
+      wrong("90/100, about 0.9 times, so it shrinks", "magnification-reversed", "inverse-square", "The ratio is the other way round; images magnify, not shrink."),
+      wrong("10 times", "linear-distance", "inverse-square", "That confuses distance with the magnification ratio.")
+    ]),
+  q("r20", "sharpness",
+    "Which combination gives the sharpest geometric edge?",
+    [
+      wrong("Large focal spot, object far from detector", "focal-spot-reversed", "image-geometry", "Both choices widen penumbra."),
+      wrong("Small focal spot, but the patient moves", "more-is-always-better", null, "Motion blur defeats geometric sharpness."),
+      right("Small focal spot, object close to detector, longer source distance", "All three reduce penumbra."),
+      wrong("Higher mAs and wider collimation", "scatter-helps", "scatter-control", "Neither sharpens an edge; wider collimation adds fog.")
+    ]),
+  q("r21", "radiation-protection",
+    "A radiographer must stay in the room during an exposure. The most effective free action is to:",
+    [
+      wrong("Turn sideways so less of the body faces the patient", "shielding-only", null, "Orientation is a minor effect compared with distance."),
+      right("Step as far from the patient and source as the room allows", "Inverse-square fall-off makes distance powerful and free."),
+      wrong("Hold their breath during the exposure", "shielding-only", null, "Breathing does not change radiation dose."),
+      wrong("Ask for a higher kVp so the exposure is over sooner, without checking dose", "quantity-quality-swap", "exposure-factors", "Technique changes need dose and image-quality justification together.")
+    ]),
+  q("r22", "anatomy-planes",
+    "A transverse (axial) image slice separates the body into:",
+    [
+      wrong("Left and right parts", "plane-swap", null, "That is a sagittal division."),
+      wrong("Front and back parts", "plane-swap", null, "That is a coronal division."),
+      right("Upper and lower parts", "Transverse means across the long axis, top from bottom."),
+      wrong("Medial and lateral parts", "plane-swap", null, "Those are directions from the midline, not a slice division.")
+    ]),
+  q("r23", "projections",
+    "A lateral projection is named that way because the beam passes:",
+    [
+      wrong("From front to back", "projection-naming", "anatomy-planes", "That is AP."),
+      wrong("From back to front", "projection-naming", "anatomy-planes", "That is PA."),
+      right("From one side of the body to the other", "Projections are named by beam path, entry to exit."),
+      wrong("At an angle chosen by the detector", "projection-naming", null, "Angled positions are oblique; naming follows the beam, not the detector.")
+    ]),
+  q("r24", "digital-image",
+    "Windowing a digital image changes:",
+    [
+      wrong("The captured data itself, recovering clipped detail", "processing-fixes-all", null, "Clipped information stays missing."),
+      right("Which captured grey levels are displayed, not the underlying data", "Window width and level remap display only."),
+      wrong("The spatial resolution of the detector", "pixel-grey-swap", null, "Resolution was fixed at capture by pixel size and geometry."),
+      wrong("The dose the patient received", "shielding-only", "radiation-protection", "Dose was delivered at exposure; display cannot change it.")
+    ])
+
 ];
 
 const SAMPLE_ANSWERS = {
   // A clearly labelled sample student, used only for demonstration.
+  // Two questions per concept: some misconceptions repeat (confirmed
+  // evidence), some appear once (weak evidence), some concepts secure.
   d01: 1, d02: 0, d03: 1, d04: 0, d05: 0, d06: 1,
-  d07: 0, d08: 2, d09: 0, d10: 1, d11: 0, d12: 1
+  d07: 0, d08: 2, d09: 0, d10: 1, d11: 0, d12: 1,
+  d13: 0, d14: 1, d15: 2, d16: 0, d17: 0, d18: 1,
+  d19: 0, d20: 2, d21: 0, d22: 0, d23: 2, d24: 1
 };
 
 const api = { CONCEPTS, MISCONCEPTIONS, DIAGNOSTIC, RETEST, SAMPLE_ANSWERS };

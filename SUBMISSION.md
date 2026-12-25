@@ -20,7 +20,11 @@ ConceptForge runs a short diagnostic where every wrong option is tagged with
 the misconception it reveals and the prerequisite it points back to. From those
 tags it builds:
 
-- a **diagnosis** naming each misconception pattern and how often it appeared;
+- a **diagnosis** naming each misconception pattern and how often it appeared,
+  with evidence strength: seen once is **weak evidence** (one slip or guess can
+  produce it), seen on two or more independent questions is a **confirmed
+  pattern**; only confirmed prerequisite evidence pulls a correctly-answered
+  concept into the rebuild path or retest;
 - a **knowledge graph** of concepts in dependency order, coloured secure, shaky
   or gap, with prerequisite gaps flagged even when that concept was answered
   correctly in isolation;
@@ -35,9 +39,11 @@ tags it builds:
   concepts, and a **learning report** comparing before and after per concept
   and per misconception: resolved, persistent, new.
 
-Two subject tracks ship in the box. Medical imaging is the worked example from
-my own field: 12 concepts from atomic structure to digital image basics.
-Programming loops is the generality proof: the identical engine diagnoses
+Two subject tracks ship in the box, each measuring every concept twice per
+bank. Medical imaging is the worked example from my own field: 12 concepts
+from atomic structure to digital image basics, 24 diagnostic and 24 parallel
+retest questions. Programming loops is the generality proof (6 concepts,
+12 + 12): the identical engine diagnoses
 off-by-one errors, accumulator resets and nested-loop counting, because the
 method is about misconceptions and prerequisites, not about one syllabus.
 
@@ -61,16 +67,22 @@ Answers live in the browser's local storage and can be cleared in one click.
 
 ## Evaluation
 
-- **19 unit tests, all passing**, covering bank validity (no prerequisite
-  cycles, no untagged options, every concept measured twice), determinism,
-  study-path ordering, prerequisite-gap flagging, retest selection and
-  before/after reporting.
-- **Synthetic consistency evaluation**: 800 simulated students with injected
-  misconception profiles; the injected misconception was recovered in every
-  case, and 7,722 dependency pairs across 1,000 random attempts produced zero
-  study-path order violations. This is labelled honestly in the repo as a
-  consistency check of the engine against its own tagging, not evidence about
-  real students.
+- **25 unit tests, all passing**, covering bank validity (no prerequisite
+  cycles, no untagged options, at least two diagnostic and two retest
+  questions per concept, no repeated prompts, and rejection of a
+  one-question-per-concept bank), determinism, study-path ordering,
+  weak-vs-confirmed evidence (a singleton tag neither flags a likely
+  prerequisite gap nor forces lessons/retest; a repeated tag does), retest
+  selection and before/after reporting with evidence strength.
+- **Synthetic consistency evaluation**: 800 simulated student profiles with
+  injected misconceptions; the injected tag was recovered in every case and
+  as a confirmed (2+) pattern in 92.9% of imaging and 100% of loops profiles.
+  Noise tags from the simulation's random answers were overwhelmingly weak
+  singletons (743 weak vs 46 confirmed on imaging), which is the evidence
+  filter working as designed. 9,246 dependency pairs across 1,000 random
+  attempts produced zero study-path order violations. This is labelled
+  honestly in the repo as a consistency check of the engine against its own
+  tagging, not evidence about real students.
 - Real classroom validation — diagnostic before and after a teaching unit,
   compared against teacher judgement — is the planned next step, and the
   submission does not claim it has happened.
@@ -103,8 +115,8 @@ expensive part is authoring good tagged content; the engine is the easy half.
 
 - Classroom validation with allied health students and teacher-labelled
   misconceptions, then recalibrating tags against that data.
-- More questions per concept to reduce guess/slip mislabelling, with confidence
-  shown per concept.
+- A third question per concept for tags that currently can only appear once,
+  so every misconception can reach confirmed evidence in a single attempt.
 - A teacher view aggregating misconception counts across a class, exported
   without student identities.
 - More subject packs using the documented data format, starting with subjects

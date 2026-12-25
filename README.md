@@ -29,10 +29,14 @@ a score distribution does not say which misconception to reteach.
 
 ## Modules
 
-1. **Diagnostic Engine** — short tagged quizzes. Two subject tracks ship in the
-   box: medical imaging (12 concepts, 12 diagnostic + 12 parallel retest
-   questions) and programming loops (6 concepts, 6 + 6), proving the engine is
-   subject-general.
+1. **Diagnostic Engine** — short tagged quizzes, two questions per concept so
+   a misconception can be separated from a guess or a slip. Two subject tracks
+   ship in the box: medical imaging (12 concepts, 24 diagnostic + 24 parallel
+   retest questions) and programming loops (6 concepts, 12 + 12), proving the
+   engine is subject-general. A misconception seen once is reported as **weak
+   evidence**; the same tag on two or more independent questions is a
+   **confirmed pattern**. Only confirmed prerequisite evidence pulls a
+   correctly-answered concept into the study path or retest.
 2. **Knowledge Graph** — concepts as a prerequisite dependency graph, rendered as
    a map with secure / shaky / gap status and prerequisite-gap flags.
 3. **Socratic Tutor** — three-step hint ladder during questions and guided
@@ -57,7 +61,8 @@ a score distribution does not say which misconception to reteach.
 - **Privacy by architecture.** There is no server and no account. Answers live in
   the browser's local storage and can be cleared in one click. A school can host
   the static files anywhere.
-- **Honest limits.** One question per concept can misjudge a guess or a slip.
+- **Honest limits.** Two questions per concept reduce guess/slip mislabelling
+  but cannot eliminate it, which is why singleton tags are labelled weak.
   ConceptForge is a revision guide and a misconception summary, not an exam,
   not a competence certificate, and not clinical advice. The exposure lab uses a
   simplified relative model for learning direction and size of effects.
@@ -89,7 +94,7 @@ npm start          # serves on http://127.0.0.1:8080
 ## Test and evaluate
 
 ```bash
-npm test           # 19 tests, node:test, no dependencies
+npm test           # 25 tests, node:test, no dependencies
 npm run evaluate   # synthetic consistency evaluation, labelled as such
 ```
 
@@ -108,7 +113,9 @@ src/loops.js        programming loops track, same shape
 src/engine.js       deterministic diagnosis engine (browser + Node)
 tests/              engine tests
 scripts/evaluate.js synthetic evaluation
-SUBMISSION.md       ConstructEd 2026 write-up draft
+SUBMISSION.md       ConstructEd 2026 write-up
+DEVPOST-PACK.md     exact Devpost copy, limitations and screenshot paths
+screenshots/        real screenshots of the shipped UI (SVG, PNG embedded)
 ```
 
 ## Adding a subject

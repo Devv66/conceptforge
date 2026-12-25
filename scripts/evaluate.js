@@ -39,8 +39,11 @@ function simulate(data, profile, random) {
 function evaluateTrack(name, data, trialsPerProfile) {
   const misconceptionIds = Object.keys(data.MISCONCEPTIONS);
   let recovered = 0;
+  let recoveredConfirmed = 0;
   let injected = 0;
   let falsePositives = 0;
+  let falsePositivesConfirmed = 0;
+  let falsePositivesWeak = 0;
   let reported = 0;
   const random = seededRandom(20261224);
   for (const id of misconceptionIds) {
@@ -55,15 +58,25 @@ function evaluateTrack(name, data, trialsPerProfile) {
       if (!expressible) continue;
       injected += 1;
       if (found.has(id)) recovered += 1;
+      const injectedTag = diagnosis.misconceptions.find((m) => m.id === id);
+      if (injectedTag && injectedTag.evidence === "confirmed") recoveredConfirmed += 1;
       reported += found.size;
-      for (const tag of found) if (!profile.has(tag)) falsePositives += 1;
+      for (const m of diagnosis.misconceptions) {
+        if (profile.has(m.id)) continue;
+        falsePositives += 1;
+        if (m.evidence === "confirmed") falsePositivesConfirmed += 1;
+        else falsePositivesWeak += 1;
+      }
     }
   }
   return {
     track: name,
     profiles: injected,
     recoveryRate: injected ? +(recovered / injected).toFixed(3) : null,
+    confirmedRecoveryRate: injected ? +(recoveredConfirmed / injected).toFixed(3) : null,
     falsePositiveTags: falsePositives,
+    falsePositiveConfirmedTags: falsePositivesConfirmed,
+    falsePositiveWeakTags: falsePositivesWeak,
     reportedTags: reported
   };
 }

@@ -9,12 +9,12 @@
 const TRACKS = {
   imaging: {
     label: "Medical imaging",
-    note: "Allied health example: 12 questions across physics, image formation, technique, safety and anatomy.",
+    note: "Allied health example: 24 questions, two per concept, across physics, image formation, technique, safety and anatomy.",
     data: window.ConceptForgeData
   },
   loops: {
     label: "Programming loops",
-    note: "General proof: the same engine on programming loops, 6 questions from variables to nested loops.",
+    note: "General proof: the same engine on programming loops, 12 questions, two per concept, from variables to nested loops.",
     data: window.ConceptForgeLoops
   }
 };
@@ -23,6 +23,13 @@ const Engine = window.ConceptForgeEngine;
 const STORE_KEY = "conceptforge-state-v1";
 
 let state = loadState();
+// Deep link for judges and screenshots: ?sample=diagnosis loads the
+// labelled sample student straight into the diagnosis view.
+if (typeof location !== "undefined" && /[?&]sample=diagnosis/.test(location.search)) {
+  state = defaultState();
+  state.answers = Object.assign({}, window.ConceptForgeData.SAMPLE_ANSWERS);
+  state.stage = "diagnosis";
+}
 function defaultState() {
   return {
     track: "imaging",
@@ -321,17 +328,28 @@ function renderDiagnosis() {
     '<span class="stat-chip"><strong>' + counts.secure + "</strong> secure</span>" +
     '<span class="stat-chip"><strong>' + counts.shaky + "</strong> shaky</span>" +
     '<span class="stat-chip"><strong>' + counts.gap + "</strong> gaps</span>" +
-    '<span class="stat-chip"><strong>' + diagnosis.misconceptions.length + "</strong> misconceptions</span>" +
+    '<span class="stat-chip"><strong>' + diagnosis.confirmedMisconceptions.length + "</strong> confirmed patterns (2+ questions)</span>" +
+    '<span class="stat-chip"><strong>' + diagnosis.weakMisconceptions.length + "</strong> weak signals (seen once)</span>" +
     "</div></div></div>";
 
   if (diagnosis.misconceptions.length === 0) {
     html += "<p>No misconceptions detected. Every measured concept is secure. " +
       "Try the other subject, or use the lab to test edge cases.</p>";
   } else {
-    html += "<h3>Misconceptions found</h3>" + '<div class="table-scroll"><table><thead><tr><th>Pattern</th><th>Times</th>' +
+    html += "<h3>Misconceptions found</h3>" +
+      '<p class="muted small">Evidence strength matters: a pattern seen on two or more ' +
+      "independent questions is <strong>confirmed</strong>. A pattern seen once is " +
+      "<strong>weak evidence</strong> \u2014 one slip or guess can produce it, so it is " +
+      "reported, but it does not by itself force lessons or a retest of a concept " +
+      "answered correctly.</p>" +
+      '<div class="table-scroll"><table><thead><tr><th>Pattern</th><th>Evidence</th>' +
       "<th>What it means</th><th></th></tr></thead><tbody>";
     diagnosis.misconceptions.forEach((m, i) => {
-      html += "<tr><td>" + esc(m.title) + "</td><td>" + m.count + "</td><td>" +
+      html += "<tr><td>" + esc(m.title) + "</td><td>" +
+        (m.evidence === "confirmed"
+          ? '<span class="tag tag-gap">confirmed \u00b7 ' + m.count + " questions</span>"
+          : '<span class="tag tag-shaky">weak \u00b7 seen once</span>') +
+        "</td><td>" +
         esc(m.explanation) + '</td><td><button type="button" class="btn btn-small" data-tutor="' +
         i + '">Tutor</button></td></tr>' +
         '<tr class="tutor-row" id="tutor-row-' + i + '" hidden><td colspan="4">' +
@@ -349,10 +367,12 @@ function renderDiagnosis() {
     const entry = diagnosis.byConcept[c.id];
     const evidence = entry.asked
       ? entry.correct + "/" + entry.asked + " correct" +
-        (entry.gapEvidence ? "; named as prerequisite gap " + entry.gapEvidence + " time(s)" : "")
+        (entry.gapEvidence ? "; named as prerequisite gap " + entry.gapEvidence +
+          " time(s), " + entry.gapEvidenceStrength + " evidence" : "")
       : "not measured";
     html += "<tr><td>" + esc(c.title) + "</td><td>" + statusTag(entry.status) +
-      (entry.likelyPrereqGap ? ' <span class="tag tag-shaky">prerequisite gap</span>' : "") +
+      (entry.likelyPrereqGap ? ' <span class="tag tag-shaky">prerequisite gap (confirmed)</span>' : "") +
+      (entry.possiblePrereqGap ? ' <span class="tag">possible prerequisite gap (weak, seen once)</span>' : "") +
       "</td><td>" + esc(evidence) + "</td></tr>";
   }
   html += "</tbody></table></div>";
@@ -495,15 +515,16 @@ function renderReport() {
   }
   html += "</tbody></table></div>";
 
-  function tagList(title, ids) {
+  function tagList(title, ids, evidenceMap) {
     if (!ids.length) return "<p><strong>" + title + ":</strong> none.</p>";
     return "<p><strong>" + title + ":</strong> " +
-      ids.map((id) => esc(data().MISCONCEPTIONS[id].title)).join("; ") + ".</p>";
+      ids.map((id) => esc(data().MISCONCEPTIONS[id].title) +
+        (evidenceMap && evidenceMap[id] ? " (" + evidenceMap[id] + " evidence)" : "")).join("; ") + ".</p>";
   }
   html += "<h3>Misconception change</h3>" +
-    tagList("Resolved", comparison.misconceptionsResolved) +
-    tagList("Persistent", comparison.misconceptionsPersistent) +
-    tagList("New", comparison.misconceptionsNew);
+    tagList("Resolved", comparison.misconceptionsResolved, comparison.misconceptionEvidence.before) +
+    tagList("Persistent", comparison.misconceptionsPersistent, comparison.misconceptionEvidence.after) +
+    tagList("New", comparison.misconceptionsNew, comparison.misconceptionEvidence.after);
 
   const stillOpen = comparison.concepts.filter((c) => c.change === "still-open" || c.change === "regressed");
   html += stillOpen.length
@@ -877,3 +898,12 @@ document.getElementById("track-loops").addEventListener("click", () => {
 render();
 initReveal();
 tickSessionClock();
+if (/[?&]sample=diagnosis/.test(location.search)) {
+  document.querySelectorAll(".reveal, .pending").forEach((node) => {
+    node.classList.remove("pending");
+    node.classList.add("in");
+  });
+  setTimeout(() => {
+    document.getElementById("app").scrollIntoView({ behavior: "instant", block: "start" });
+  }, 150);
+}

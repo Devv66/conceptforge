@@ -62,12 +62,26 @@ function validateData(data) {
       }
     }
   }
-  // Every concept must be measured in both banks, or progress is unmeasurable.
+  // Every concept must be measured at least twice in both banks. One
+  // question cannot separate a misconception from a guess or a slip, so
+  // a bank with a single question per concept is invalid by design.
   for (const c of data.CONCEPTS) {
     for (const bankName of ["DIAGNOSTIC", "RETEST"]) {
-      if (!data[bankName].some((question) => question.concept === c.id)) {
-        problems.push(c.id + " is not measured in " + bankName);
+      const count = data[bankName].filter((question) => question.concept === c.id).length;
+      if (count < 2) {
+        problems.push(c.id + " is measured only " + count + " time(s) in " + bankName + "; at least 2 required");
       }
+    }
+  }
+  // No prompt may repeat across banks: a retest that re-asks the same
+  // wording measures memory of the question, not repair of the idea.
+  const prompts = new Map();
+  for (const bankName of ["DIAGNOSTIC", "RETEST"]) {
+    for (const question of data[bankName]) {
+      if (prompts.has(question.prompt)) {
+        problems.push(question.id + " repeats the prompt of " + prompts.get(question.prompt));
+      }
+      prompts.set(question.prompt, question.id);
     }
   }
   return problems;
@@ -158,18 +172,34 @@ function diagnose(data, questions, answers) {
     else if (entry.correct > 0) entry.status = "shaky";
     else entry.status = "gap";
     // A concept answered correctly can still be flagged as a likely
-    // prerequisite gap when errors elsewhere point back at it.
-    entry.likelyPrereqGap = entry.gapEvidence > 0 && entry.status !== "gap";
+    // prerequisite gap when errors elsewhere point back at it -- but only
+    // on repeated evidence. A single pointer is weak evidence (it may be
+    // a slip), so it is reported as possible, never as likely, and it
+    // does not by itself pull the concept into the study path or retest.
+    entry.gapEvidenceStrength = entry.gapEvidence >= 2 ? "confirmed"
+      : entry.gapEvidence === 1 ? "weak" : "none";
+    entry.likelyPrereqGap = entry.gapEvidence >= 2 && entry.status !== "gap";
+    entry.possiblePrereqGap = entry.gapEvidence === 1 && entry.status !== "gap";
+    entry.evidence = entry.asked >= 2 ? "two-or-more-questions"
+      : entry.asked === 1 ? "single-question" : "not-measured";
   }
 
+  // Evidence strength is the point of asking twice. A tag seen once is
+  // weak evidence: one slip or guess can produce it. The same tag on two
+  // or more independent questions is a confirmed pattern.
   const misconceptions = Object.keys(misconceptionCounts)
     .map((id) => ({
       id,
       title: data.MISCONCEPTIONS[id].title,
       explanation: data.MISCONCEPTIONS[id].explanation,
-      count: misconceptionCounts[id]
+      count: misconceptionCounts[id],
+      evidence: misconceptionCounts[id] >= 2 ? "confirmed" : "weak",
+      concepts: Array.from(new Set(scored.perQuestion
+        .filter((row) => row.misconception === id).map((row) => row.concept)))
     }))
     .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  const confirmedMisconceptions = misconceptions.filter((m) => m.evidence === "confirmed");
+  const weakMisconceptions = misconceptions.filter((m) => m.evidence === "weak");
 
   // Recommended study path: failed concepts, the prerequisites the
   // errors point at, and the ancestors of both, in dependency order.
@@ -182,7 +212,7 @@ function diagnose(data, questions, answers) {
         if (byConcept[a].status !== "secure") studySet.add(a);
       }
     }
-    if (entry.gapEvidence > 0) {
+    if (entry.gapEvidence >= 2) {
       studySet.add(c.id);
       for (const a of ancestorsOf(data.CONCEPTS, c.id)) {
         if (byConcept[a].status !== "secure") studySet.add(a);
@@ -191,7 +221,7 @@ function diagnose(data, questions, answers) {
   }
   const studyPath = topoOrder(data.CONCEPTS, Array.from(studySet));
 
-  return { scored, byConcept, misconceptions, studyPath };
+  return { scored, byConcept, misconceptions, confirmedMisconceptions, weakMisconceptions, studyPath };
 }
 
 function retestQuestions(data, diagnosis) {
@@ -201,7 +231,9 @@ function retestQuestions(data, diagnosis) {
   // Retest the missed concepts plus any prerequisite the errors named,
   // so improvement is measured where the diagnosis pointed.
   for (const id of Object.keys(diagnosis.byConcept)) {
-    if (diagnosis.byConcept[id].gapEvidence > 0) missed.add(id);
+    // Repeated prerequisite evidence only: a singleton pointer is weak
+    // and does not force a retest of a concept answered correctly.
+    if (diagnosis.byConcept[id].gapEvidence >= 2) missed.add(id);
   }
   return data.RETEST.filter((question) => missed.has(question.concept));
 }
@@ -223,13 +255,16 @@ function compareAttempts(data, beforeQuestions, beforeAnswers, afterQuestions, a
   });
   const beforeTags = new Set(before.misconceptions.map((m) => m.id));
   const afterTags = new Set(after.misconceptions.map((m) => m.id));
+  const evidenceOf = (diagnosis) => Object.fromEntries(
+    diagnosis.misconceptions.map((m) => [m.id, m.evidence]));
   return {
     before: { correct: before.scored.correct, total: before.scored.total, percent: before.scored.percent },
     after: { correct: after.scored.correct, total: after.scored.total, percent: after.scored.percent },
     concepts,
     misconceptionsResolved: Array.from(beforeTags).filter((t) => !afterTags.has(t)),
     misconceptionsPersistent: Array.from(beforeTags).filter((t) => afterTags.has(t)),
-    misconceptionsNew: Array.from(afterTags).filter((t) => !beforeTags.has(t))
+    misconceptionsNew: Array.from(afterTags).filter((t) => !beforeTags.has(t)),
+    misconceptionEvidence: { before: evidenceOf(before), after: evidenceOf(after) }
   };
 }
 
